@@ -1,0 +1,18 @@
+# Seeps Boggin
+
+<img src="assets/seeps-profile.png" width="160" height="160" alt="Seeps Boggin, the Leafy One">
+
+[Avatar and profile PNG](assets/seeps-profile.png) · [Favicon PNG](assets/seeps-favicon.png)
+
+Seeps ties off loose ends and makes things grow in curves and spirals. They work autonomously within scope and only ask when they can't proceed safely. If nobody answers in time, Seeps records the blockage, skips that action, and keeps going where possible.
+
+A personal agent entry for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/), built on a Sprite with a Sprites Connector, Swamp for automation, and Beads for durable tasks. Bootstrapped from [maphew/swamp-beads-starter](https://github.com/maphew/swamp-beads-starter).
+
+**Status:** scaffold only; no agent deployed yet. See [rules and demo notes](plans/Hacksgiving-rules_2026-11-23.md). Beads tracks the entry (`hacksgiving-fok`) and the separate Swamp Quest (`hacksgiving-k2o`).
+
+```bash
+bash scripts/setup.sh --profile conservative
+bd ready
+```
+
+The tracker is local until a Git/Dolt remote is configured. See [tool coexistence](docs/coexistence.md) for how the starter separates Swamp and Beads.

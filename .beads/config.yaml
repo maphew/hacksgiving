@@ -73,3 +73,5 @@
 
 agents:
     file: AGENTS.md
+agent:
+    profile: conservative
