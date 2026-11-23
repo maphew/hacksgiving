@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "hacksgiving",
+  "project_id": "e75018e6-9c4e-4098-a46c-9920a6e50bb0"
+}
