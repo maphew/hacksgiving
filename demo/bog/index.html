@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seeps Boggin · Cue rehearsal</title>
+  <style>
+    :root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 40rem; padding: 1.5rem; background: #13221d; color: #f2f0dc; }
+    h1, h2, p { margin-block: .5rem; }
+    section { margin-block: 1.25rem; padding: 1rem; border: 1px solid #738478; border-radius: .75rem; }
+    button, select { font: inherit; padding: .35rem .6rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    audio { display: block; max-width: 100%; }
+    #caption { min-height: 3em; }
+    .root { width: 7rem; height: 7rem; color: #b8d89a; display: block; }
+    .root path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+    #cue[data-state="reading"] .root path, #cue[data-state="planting"] .root path {
+      stroke-dasharray: 1; animation: grow 2s ease-out both;
+    }
+    #cue[data-state="planting"] .root { color: #e7d59f; }
+    #cue[data-state="idle"] .root, #cue[data-state="failed"] .root,
+    #cue[data-state="cancelled"] .root, #cue[data-state="timeout"] .root { opacity: .35; }
+    @keyframes grow { from { stroke-dashoffset: .92; } to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { #cue .root path { animation: none !important; } }
+  </style>
+  <script type="module" src="preview.mjs"></script>
+</head>
+<body>
+  <h1>Seeps Boggin</h1>
+  <p>Local cue rehearsal. The buttons simulate progress; they do not run the agent.</p>
+  <section id="cue" data-state="idle" aria-labelledby="activity-title">
+    <h2 id="activity-title">Activity cue</h2>
+    <svg class="root" viewBox="0 0 100 100" aria-hidden="true">
+      <path pathLength="1" d="M4 94 C26 89 12 72 18 53 C27 23 58 13 78 31 C99 51 80 77 59 75 C39 74 30 57 41 44 C51 33 69 34 72 46 C76 59 59 64 54 54 C52 50 56 46 61 49"/>
+    </svg>
+    <p id="stage" role="status">Ready</p>
+    <div class="controls">
+      <button type="button" data-action="start">Start</button>
+      <button type="button" data-action="advance" disabled>Plant</button>
+      <button type="button" data-action="finish" disabled>Complete</button>
+      <button type="button" data-action="fail" disabled>Fail</button>
+      <button type="button" data-action="cancel" disabled>Cancel</button>
+    </div>
+    <label><input type="checkbox" id="ambience"> Enable quiet ambience</label>
+    <p id="sound-status" role="status"></p>
+  </section>
+  <section aria-labelledby="voice-title">
+    <h2 id="voice-title">Voice auditions</h2>
+    <label for="clip">Clip</label>
+    <select id="clip">
+      <option value="david-prompt">David · Breakfast prompt</option>
+      <option value="zira-prompt">Zira · Breakfast prompt</option>
+      <option value="david-reply">David · The bog remembers</option>
+      <option value="zira-reply">Zira · The bog remembers</option>
+    </select>
+    <p id="caption">Compost this repo. Grow something we can breakfast on in the morning.</p>
+    <audio id="voice" controls preload="none" aria-label="Selected voice audition"></audio>
+    <p id="voice-status" role="status">Generated locally by the audition script.</p>
+  </section>
+</body>
+</html>

@@ -13,8 +13,23 @@ Find the shot where a forgotten snippet, report, or comment becomes something th
 
 ## Voice and sound
 
-**Voice audition:** TTS voices Seeps; STT is only needed if we make the human’s spoken prompt a live input. For the screencast, typing the prompt and recording the two voices separately is enough. Start with an original human read; compare it with [OpenAI expressive TTS](https://developers.openai.com/api/docs/guides/text-to-speech) or an original voice from [ElevenLabs Voice Design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design). Neither has been auditioned yet. Check usage terms before posting.
+**Voice audition:** The local rehearsal below has two Windows TTS reads (David and Zira) for both lines. They are timing and intelligibility references, not selected voices. For the screencast, typing the prompt and recording the two voices separately is enough. Try an original human read before paying for [OpenAI expressive TTS](https://developers.openai.com/api/docs/guides/text-to-speech) or [ElevenLabs Voice Design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design). Use an original performance or confirm usage rights before posting synthesized speech.
 
 **Direction:** An old cypress root with dry humor. Close-mic, low and unhurried, weathered but clear. Secretly delighted that something will grow. No monster growl, cartoon accent, or impression of a real person. Audition “I found something worth growing” and “The bog remembers.” Keep the best read, not the deepest one.
 
 **Activity cue:** A root grows into an uneven spiral, with a little ripple on entry. Use a quiet trickle under active work, one dry twig scrape at a meaningful stage change, and a single water drop followed by silence when the Bead lands. No metronomic loop or jump scare. Duck sound under speech; stop it on error, timeout, or cancellation too. Keep visible stage text and a muted/reduced-motion path. In the screencast, use a few seconds of the cue, then cut to the result rather than making viewers sit through latency.
+
+## Rehearse locally
+
+From the repo root, generate the disposable WAVs with Windows PowerShell 5.1, then serve **only** the demo directory with Python 3:
+
+```bash
+powershell.exe -NoProfile -File scripts/New-BogAuditions.ps1
+python -m http.server 8076 --bind 127.0.0.1 --directory demo/bog
+```
+
+Open <http://127.0.0.1:8076/>. The visual cue works without the WAVs. **Start → Plant → Complete** rehearses the three stage labels and, if ambience is enabled, the trickle, twig, and final drop. **Fail**, **Cancel**, or waiting 25 seconds ends the run without a drop. Play a voice clip mid-run to hear the ambience cut out while speech plays; it returns only if the run is still active. The buttons simulate events and do not contact the Sprite, Swamp, or Beads.
+
+Before recording, play both lines without reading the captions. Pick or rerecord a voice if either line is unclear, and check the ambience level on headphones and laptop speakers. Use the on-screen text as the transcript for the final screencast captions. The preview and its tests do not establish intelligibility or publish captions.
+
+State and audio lifecycle tests: `node --test demo/bog/cue.test.mjs`.
