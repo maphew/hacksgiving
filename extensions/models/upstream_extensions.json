@@ -1,0 +1,51 @@
+{
+  "@josh/sprites": {
+    "version": "2026.09.11.3",
+    "pulledAt": "2026-11-23T23:12:35.428Z",
+    "files": [
+      ".swamp/pulled-extensions/@josh/sprites/files/LICENSE.md",
+      ".swamp/pulled-extensions/@josh/sprites/files/README.md",
+      ".swamp/pulled-extensions/@josh/sprites/manifest.yaml",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/checkpoints.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/connectors.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/control.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/core.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/exec.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/fanout.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/fs.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/gateway.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/local-api.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/policy.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/ports.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/proxy.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/services.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/socket.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/sprite.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/_lib/tasks.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/checkpoint.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/connector.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/organization.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/service.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/sprite.ts",
+      ".swamp/pulled-extensions/@josh/sprites/models/extensions/models/task.ts"
+    ],
+    "checksum": "135ea773a64e2a948c1e00cb1141f1cd35d34b4d3e845103c1494c22c0651766",
+    "filesChecksum": "e1fb0865743ece37a12a15cf135cb8fc169669466106850e15378148d3b67580",
+    "serverUrl": "https://swamp-club.com",
+    "publishedChannel": "stable"
+  },
+  "@maphew/bd": {
+    "version": "2026.10.21.1",
+    "pulledAt": "2026-11-23T23:13:47.892Z",
+    "files": [
+      ".swamp/pulled-extensions/@maphew/bd/files/LICENSE",
+      ".swamp/pulled-extensions/@maphew/bd/files/README.md",
+      ".swamp/pulled-extensions/@maphew/bd/manifest.yaml",
+      ".swamp/pulled-extensions/@maphew/bd/models/src/bd_project.ts"
+    ],
+    "checksum": "00d6b0b9363816c33bc9f82af25b843fa1ff8c806fce07d9d977d69e4066819e",
+    "filesChecksum": "e7e796f615eef5f9c4834f4d1644f92cab8f23d25571674b8f73fad518fc2824",
+    "serverUrl": "https://swamp-club.com",
+    "publishedChannel": "stable"
+  }
+}

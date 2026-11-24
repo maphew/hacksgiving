@@ -8,7 +8,7 @@ Seeps ties off loose ends and makes things grow in curves and spirals. They work
 
 A personal agent entry for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/), built on a Sprite with a Sprites Connector, Swamp for automation, and Beads for durable tasks. Bootstrapped from [maphew/swamp-beads-starter](https://github.com/maphew/swamp-beads-starter).
 
-**Status:** scaffold only; no agent deployed yet. See [rules and demo notes](plans/Hacksgiving-rules_2026-11-23.md). Beads tracks the entry (`hacksgiving-fok`) and the separate Swamp Quest (`hacksgiving-k2o`).
+**Status:** private demo Sprite provisioned; no agent deployed yet. See the [replayable Sprite bootstrap](docs/Sprite-demo-bootstrap.md) and [rules and demo notes](plans/Hacksgiving-rules_2026-11-23.md). Beads tracks the entry (`hacksgiving-fok`) and the separate Swamp Quest (`hacksgiving-k2o`).
 
 ```bash
 bash scripts/setup.sh --profile conservative
