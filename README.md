@@ -15,4 +15,15 @@ bash scripts/setup.sh --profile conservative
 bd ready
 ```
 
-The tracker is local until a Git/Dolt remote is configured. See [tool coexistence](docs/coexistence.md) for how the starter separates Swamp and Beads.
+## Resume on another machine
+
+With GitHub access and Beads installed, clone the private repo and restore its tracker:
+
+```bash
+gh repo clone maphew/hacksgiving
+cd hacksgiving
+bd bootstrap --yes
+bd ready
+```
+
+Git source lives on `main`; Beads history lives separately at `refs/dolt/data` on the same private remote. `git push` updates source; use `bd sync` for an authorized Beads sync. Neither restores machine-local credentials or a Swamp session. See [tool coexistence](docs/coexistence.md) for how the starter separates Swamp and Beads.

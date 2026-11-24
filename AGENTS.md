@@ -96,10 +96,11 @@ silent, the managed blocks apply.
    decisions). Credentials, tokens, and anything sensitive go in the swamp
    `default` vault via `swamp vault put`. Never in a bead, a brief, a memory,
    or a commit.
-6. **Git authority: conservative.** Follow the active Beads profile; ask before
-   committing, publishing, or syncing this project.
+6. **Git authority.** Always commit in-scope project changes before handing off,
+   even if the bead remains open. Push or sync only when the user authorizes it;
+   ask before making the repo public.
 7. **Session close.** Close completed beads, file follow-ups, run relevant checks,
-   and report `git status` and blockers.
+   and report the commit, `git status`, and blockers.
 8. **swamp needs an account.** Every `swamp` command is gated on swamp-club
    sign-in (`swamp auth login`, or `SWAMP_API_KEY` + `SWAMP_SIGNIN_TOKEN` in
    CI). `bd` works offline. Never put a `bd` call inside a headless swamp
