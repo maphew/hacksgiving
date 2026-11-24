@@ -75,3 +75,5 @@ agents:
     file: AGENTS.md
 agent:
     profile: conservative
+sync:
+    remote: "git+https://github.com/maphew/hacksgiving.git"
