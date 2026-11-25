@@ -20,10 +20,13 @@ bd ready
 With GitHub access and Beads installed, clone the private repo and restore its tracker:
 
 ```bash
+gh auth setup-git
 gh repo clone maphew/hacksgiving
 cd hacksgiving
 bd bootstrap --yes
 bd ready
 ```
+
+If Windows reports `Filename too long` during bootstrap, retry in Git Bash with `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.longpaths GIT_CONFIG_VALUE_0=true bd bootstrap --yes`. This also applies to the Git process Beads launches for its remote cache.
 
 Git source lives on `main`; Beads history lives separately at `refs/dolt/data` on the same private remote. `git push` updates source; use `bd sync` for an authorized Beads sync. Neither restores machine-local credentials or a Swamp session. See [tool coexistence](docs/coexistence.md) for how the starter separates Swamp and Beads.
