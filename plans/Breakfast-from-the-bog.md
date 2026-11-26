@@ -13,7 +13,7 @@ Find the shot where a forgotten snippet, report, or comment becomes something th
 
 ## Voice and sound
 
-**Selected voice:** Seeps Boggin on ElevenLabs, voice ID `QpwwxhsIK7tTnjhubN9A` (provided by Matt, 2026-11-26).
+**Selected voice:** Seeps Boggin on ElevenLabs, configured with `ELEVENLABS_VOICE_ID` in the gitignored root `.env` (see [configuration](../README.md#voice-configuration)).
 
 **Voice audition:** The local rehearsal below has two Windows TTS reads (David and Zira) for both lines. They are timing and intelligibility references, not selected voices. For the screencast, typing the prompt and recording the two voices separately is enough. Try an original human read before paying for [OpenAI expressive TTS](https://developers.openai.com/api/docs/guides/text-to-speech) or [ElevenLabs Voice Design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design). Use an original performance or confirm usage rights before posting synthesized speech.
 

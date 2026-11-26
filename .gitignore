@@ -29,3 +29,8 @@
 .seeps-answers/
 .seeps-loop.lock
 __pycache__/
+
+# Local configuration and credentials. Publish only the blank template.
+.env
+.env.*
+!.env.example
