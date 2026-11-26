@@ -42,3 +42,19 @@ Scope the policy to both the exact demo name as its prefix and the `hacksgiving-
 - `/repos/maphew/hacksgiving/contents/README.md`
 
 From the Sprite, use the exact gateway base URL returned by gateway discovery or shown on the connector detail page (no auth header). Verify that `GET` on the repository metadata, issue list, and README succeeds, and that `GET /rate_limit` and the former Pelican repository through the same gateway are denied. An empty issue list is valid: project work is tracked in Beads. Record statuses and non-sensitive identifiers, not credentials or response headers. No successful Connector call is established by the bootstrap alone.
+
+### Verified Connector proof, 2026-11-26
+
+Connector `seeps-github` (`sX2kvn1sfZ26S_J_xqzxng`) was created through the authenticated CLI and its policy read back. `allow_all` is false; access requires both name prefix `seeps-boggin-hacksgiving` and label `hacksgiving-seeps`. Only the intended Sprite matched the current organization inventory.
+
+Automated evidence: Python `urllib.request` calls executed inside `seeps-boggin-hacksgiving` (`sprite-6a17374b-aab9-495e-9324-1c09012870a0`), without a provider auth header, returned:
+
+| GET path | HTTP status | Verified response |
+| --- | --- | --- |
+| `/repos/maphew/hacksgiving` | 200 | `full_name: maphew/hacksgiving`, `private: true` |
+| `/repos/maphew/hacksgiving/issues` | 200 | Empty issue list |
+| `/repos/maphew/hacksgiving/contents/README.md` | 200 | `path: README.md` |
+| `/rate_limit` | 403 | Denied |
+| `/repos/maphew/pelican-themes-preview/issues` | 403 | Denied |
+
+Gateway discovery returned `https://api.sprites.dev/v1/gateway/custom_api/sX2kvn1sfZ26S_J_xqzxng`; the check ended with `CONNECTOR_CHECK=PASS` and exit code 0. The GitHub credential was submitted to the control plane through stdin from private local input; it was not sent to the Sprite. This establishes the Connector read path, not an agent deployment or end-to-end Swamp run.
