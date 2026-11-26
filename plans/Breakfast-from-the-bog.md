@@ -13,6 +13,8 @@ Find the shot where a forgotten snippet, report, or comment becomes something th
 
 ## Voice and sound
 
+**Selected voice:** Seeps Boggin on ElevenLabs, voice ID `QpwwxhsIK7tTnjhubN9A` (provided by Matt, 2026-11-26).
+
 **Voice audition:** The local rehearsal below has two Windows TTS reads (David and Zira) for both lines. They are timing and intelligibility references, not selected voices. For the screencast, typing the prompt and recording the two voices separately is enough. Try an original human read before paying for [OpenAI expressive TTS](https://developers.openai.com/api/docs/guides/text-to-speech) or [ElevenLabs Voice Design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design). Use an original performance or confirm usage rights before posting synthesized speech.
 
 **Direction:** An old cypress root with dry humor. Close-mic, low and unhurried, weathered but clear. Secretly delighted that something will grow. No monster growl, cartoon accent, or impression of a real person. Audition “I found something worth growing” and “The bog remembers.” Read the reply twice: dry and unhurried throughout, then with one quick burst of delight before settling back down. Keep the clearest read, not the deepest one.

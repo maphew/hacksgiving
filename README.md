@@ -6,6 +6,8 @@
 
 Seeps ties off loose ends and makes things grow in curves and spirals. They work autonomously within scope and only ask when they can't proceed safely. If nobody answers in time, Seeps records the blockage, skips that action, and keeps going where possible.
 
+**ElevenLabs voice ID:** `QpwwxhsIK7tTnjhubN9A`. See [voice direction and sound notes](plans/Breakfast-from-the-bog.md#voice-and-sound).
+
 A personal agent entry for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/), built on a Sprite with a Sprites Connector, Swamp for automation, and Beads for durable tasks. Bootstrapped from [maphew/swamp-beads-starter](https://github.com/maphew/swamp-beads-starter).
 
 **Status:** private demo Sprite provisioned; no agent deployed yet. See the [replayable Sprite bootstrap](docs/Sprite-demo-bootstrap.md) and [rules and demo notes](plans/Hacksgiving-rules_2026-11-23.md). Beads tracks the entry (`hacksgiving-fok`) and the separate Swamp Quest (`hacksgiving-k2o`).
