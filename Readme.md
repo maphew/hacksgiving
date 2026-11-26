@@ -2,24 +2,21 @@
 
 <img src="assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png" width="320" height="320" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile">
 
-**Compost your abandoned side projects. Grow one useful thing by morning.**
+**Compost your abandoned side projects. Grow one useful thing by the morning.**
 
 Seeps Boggin is a personal agent experiment for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/). Give them a loose end and a bounded patch to work in. They gather evidence, plant a next action where it can be found again, and remember what they already planted.
 
 The demo, **Breakfast from the Bog**, runs on a Sprite. A Sprites Connector provides scoped GitHub reads, Swamp records evidence and runs the steps, and Beads keeps the resulting task. Repeating the same run reuses the task. If a request needs publication scope and nobody answers before the deadline, Seeps records the skipped action and continues the independent work.
 
-**Status:** the scoped Connector read path and automated policy tests have passed. The first end-to-end Swamp run is still pending Sprite sign-in. This version uses a deterministic README-backed selection policy; it does not yet rank arbitrary issues with an LLM. See the [runbook and executed evidence](docs/Seeps-agent-loop.md).
-
-## Explore the demo
+# Explore the demo
 
 - [Breakfast from the Bog](docs/Hacksgiving-quest.md): five checkpoints, commands, replay rules, and a recording route.
 - [Agent loop](docs/Seeps-agent-loop.md): implementation, scope, installation, and test evidence.
 - [Sprite bootstrap](docs/Sprite-demo-bootstrap.md): the existing demo infrastructure and Connector setup. These are operator instructions for the owner's deployment, not a one-command installer for a new account.
-- [Voice and sound direction](plans/Breakfast-from-the-bog.md): the character's voice and a local activity-cue rehearsal.
+  
+  
 
-The loop can read only the configured repository paths and write tasks in its demo Beads database. It has no public-write capability. Running it requires an authorized Sprite, Connector access, and a Swamp session; cloning this repository supplies none of those credentials.
-
-## Try the local cue
+## Try local
 
 The browser rehearsal simulates activity and does not contact the agent or require an account. With Python 3 installed, run from the repository root:
 
