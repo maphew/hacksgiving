@@ -1,15 +1,110 @@
 # Breakfast from the Bog
 
-**A repeatable five-checkpoint scavenger hunt with Seeps Boggin.**
-Aim for a 3-5 minute recorded run after setup and rehearsal. Use the existing
-Swamp account and existing demo Sprite. Each attempt earns its own five pieces
-of evidence; lifetime XP and Genesis progress are irrelevant.
+**The bog has eaten tomorrow. Go and get it back.**
 
-Work: `hacksgiving-fok.12` owns this quest design; `hacksgiving-fok.6` owns the
+The revised proposal is a rescue mystery with a generated maze, misleading
+advice, a choice about spending a hint, and a surprise at the pantry door.
+Seeps is your dryly amused guide. Use the existing account; lifetime XP and
+Genesis progress are irrelevant.
+
+Start with the [spoiler-free player card](Quest-player-card.md). The expanded
+adventure is a design, not an implemented game. Its extensions were inspected
+in the registry, not installed or executed. The original operator route is
+preserved below as a fallback and still awaits its live authentication proof.
+
+Work: `hacksgiving-fok.15` owns this revision and extension scan;
+`hacksgiving-fok.12` owns the first design; `hacksgiving-fok.6` owns the
 live loop proof; `hacksgiving-fok.7` owns recording and judge-accessible code.
 The longer-term platform idea is [Lab 5121](https://swamp-club.com/lab/5121).
 
-## The invitation
+## The new invitation
+
+> Tomorrow's breakfast has disappeared. There's a wet map, a trail of crumbs,
+> and a note: “Whatever you do, don't feed the backlog.”
+>
+> Seeps gives you a jar, a spoon, and some unhelpful advice.
+> “The jar is for anything worth keeping. The spoon is for emergencies.
+> You'll know which is which considerably too late.”
+
+Give the player a mystery before any commands. Reveal one scene at a time.
+Each reveal should answer one question and raise the next.
+
+## Five little scenes
+
+**1. The map is wet.** Generate a small maze with `@wendy/ascii-maze` and show
+its unsolved rendering. The player traces a route from entrance to exit.
+They can spend their one spoon to ask for the solution overlay. Solve and
+compare against that same stored maze, never a newly generated one. Manual
+comparison is enough for this version; no player-route validator is advertised.
+Exact size/style arguments need inspection after pulling the package.
+
+Seeps: “Excellent. A shortcut. Those usually take longer.”
+
+**2. A mushroom offers you a promotion.** At the exit, reveal a narrator's
+card: “Ten urgent tasks! Freshly invented! Yours for the taking!” The player
+chooses between carrying the mushroom and following the breadcrumb to one
+README-backed loose end. This is a story choice, not an instruction to create
+ten tasks. Run the existing Seeps loop to find the supported seed. If they
+chose the mushroom, let the actual evidence expose its empty promise, then
+let them change their mind without restarting.
+
+Seeps: “Very productive mushroom. Hasn't finished anything since June.”
+
+**3. Footprints that are suspiciously familiar.** Before replaying, ask the
+player to predict: another seed, the same seed, or a lost seed? They may write
+down the Bead ID or rely on memory. Run again, then reveal the IDs side by
+side. Another journey need not create another obligation. Wrong predictions
+earn a joke, not a failed recording.
+
+Seeps: “You've been here before. Fortunately, so have I.”
+
+**4. The bell that nobody answers.** An optional harder branch: ring the
+publication bell, or leave the pantry alone and finish. If they ring, predict
+before the existing timeout run: does all work stop, does it overreach, or
+does it preserve the independent task? Leave it unanswered, then reveal the
+real result. The bell is a narrated prop; the actual question is about
+publication scope. The runner cannot publish.
+
+Seeps: “No answer. I'll leave that door shut. There's still breakfast to save.”
+
+**5. Open the pantry.** Reveal the one remembered task as the thing left for
+tomorrow's self. Optionally fetch one cat with `@zts/cataas` and reveal its
+returned picture as the pantry's indignant guardian.
+
+Seeps: “Found the breakfast inspector. Naturally, it's a cat.”
+
+End with something useful preserved. The jar, spoon, mushroom, and bell are
+narrator-managed props. There is no implemented inventory, movement system,
+reward gate, or generated character dialogue.
+
+## Replay and a bounded build
+
+Generate a new maze while keeping the account and existing task. Do not
+promise reproducible seeds until the installed schema confirms them. Let
+players choose the hint and whether to ring the bell. Swap narrator-written
+misleading clues between attempts, with a fair contradiction in the evidence.
+For experienced players, hide the solution and ask which stored outputs carry
+state between scenes.
+
+The [extension scouting notes](../plans/Quest-extension-scout_2026-11-26.md)
+also suggest an observatory detour using real asteroid data, or a fanboat
+trip through the repo graph. Those are separate adventure ideas, not extra
+requirements for this short demo.
+
+First prove one generated maze and its solution on the Sprite, then rehearse
+the memory scene with the existing loop. Add the cat only after that works.
+The maze's registry argument metadata is empty, and the cat package targets
+newer behavior-loading clients: inspect installed schemas and compatibility
+before writing commands. The expanded route is tracked in
+`hacksgiving-fok.16` and is optional for submission.
+
+Aim for a 4-5 minute edit: 20 seconds of mystery, 45 of maze, 60 of mushroom
+and evidence, 40 of memory, an optional 30 of silence, and a 20-second reveal.
+These are editing targets, not measured runtimes. Leave space for genuine
+discovery and disclose cuts for latency. The clue and choice come before
+their technical explanation.
+
+## Existing fallback invitation and operator route
 
 > The bog has plenty of loose ends and nothing ready for breakfast. Help Seeps
 > find one useful seed, trace where it came from, and plant it where tomorrow's
