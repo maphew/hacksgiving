@@ -24,3 +24,8 @@
 
 # setup.sh repair backups (safe to delete)
 *.pre-setup.bak
+
+# Private, disposable operator replies and loop serialization.
+.seeps-answers/
+.seeps-loop.lock
+__pycache__/

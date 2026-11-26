@@ -1,17 +1,42 @@
 id: 3e566cbc-85d1-434b-b1a6-399d406eba91
 name: seeps-compost
-tags: {}
+description: Read the scoped Connector, record a decision, then ensure one durable Bead.
+inputs:
+  type: object
+  properties:
+    prompt:
+      type: string
+      default: Compost this repo. Grow something we can breakfast on in the morning.
+    questionTimeoutSeconds:
+      type: integer
+      default: 15
 jobs:
-  - name: main
-    description: Main job (edit or replace)
+  - name: compost
     steps:
-      - name: example
-        description: Example step (edit or replace)
+      - name: read-and-decide
         task:
           type: model_method
-          modelIdOrName: example-behavior
-          methodName: run
+          modelIdOrName: seeps-compost
+          methodName: scan
+          inputs:
+            prompt: ${{ inputs.prompt }}
+            questionTimeoutSeconds: ${{ inputs.questionTimeoutSeconds }}
         dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: plant-bead
+        task:
+          type: model_method
+          modelIdOrName: seeps-beads
+          methodName: ensureCompost
+          inputs:
+            title: ${{ data.latest("seeps-compost", "scan").attributes.task.title }}
+            description: ${{ data.latest("seeps-compost", "scan").attributes.task.description }}
+            externalRef: ${{ data.latest("seeps-compost", "scan").attributes.task.externalRef }}
+        dependsOn:
+          - step: read-and-decide
+            condition:
+              type: succeeded
         weight: 0
         allowFailure: false
     dependsOn: []

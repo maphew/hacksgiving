@@ -1,0 +1,12 @@
+type: '@maphew/bd'
+typeVersion: 2026.10.21.1
+id: 752e342a-7125-4719-9200-0e6be9769b87
+name: seeps-beads
+version: 1
+tags: {}
+globalArguments:
+  bdCommand: bd
+  bdDir: .
+  defaultPriority: 2
+  defaultType: task
+methods: {}
