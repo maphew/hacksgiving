@@ -50,8 +50,8 @@ Source: `swamp extension info @wendy/ascii-maze --json`.
 ## Scope and next evidence
 
 The catalogue's first-page metadata reported 1,997 extensions. Targeted scans
-covered weather, game, puzzle, image, audio, maps, NASA, and random, plus the
-scout's additional searches recorded below. This was not an exhaustive review.
+covered weather, game, puzzle, image, audio, maps, NASA, and random.
+This was not an exhaustive review.
 Broad search matches can be misleading: `audio` also returns audit packages.
 Prefer specific services and inspect metadata before recommending use.
 
