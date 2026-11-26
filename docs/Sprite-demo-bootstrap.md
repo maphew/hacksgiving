@@ -31,14 +31,14 @@ Run the bootstrap from a clone with Bash, `sprite`, and `jq`. It installs pinned
 
 ## Authorize the GitHub read separately
 
-A host `flyctl` or `gh` login is not a Connector. For this demo, use a short-lived fine-grained GitHub token restricted to `maphew/pelican-themes-preview`, with **Issues: Read-only**, **Contents: Read-only**, and the required **Metadata: Read-only**. Create a **Custom API** connection named `seeps-github`, set its base URL to `https://api.github.com`, and use the `Authorization: Bearer` header option. Use either the Sprites dashboard connector form or the private CLI input described below; never put the provider token in the Sprite or a shell command. Keep the connection default-deny until its policy is set.
+A host `flyctl` or `gh` login is not a Connector. For this demo, use a short-lived fine-grained GitHub token restricted to `maphew/hacksgiving`, with **Issues: Read-only**, **Contents: Read-only**, and the required **Metadata: Read-only**. Create a **Custom API** connection named `seeps-github`, set its base URL to `https://api.github.com`, and use the `Authorization: Bearer` header option. Use either the Sprites dashboard connector form or the private CLI input described below; never put the provider token in the Sprite or a shell command. Keep the connection default-deny until its policy is set.
 
 The dashboard is optional: the authenticated `sprite -o matt-wilkie api` command also supports Connector management. Discover the current schema at `/openapi.json`, list existing connections at `/oauth/connections`, and create the scoped connection with `POST /oauth/connections/custom_api`. Supply the GitHub token through a private credential input and build the request in memory or a protected temporary file; never include the token in command arguments or output. Include the access policy in the creation request. Fly dashboard sign-in is not required for this CLI path; provider authorization is still required.
 
-Scope the policy to both the exact demo name as its prefix and the `hacksgiving-seeps` label; leave allow-all off and check that only the intended Sprite matches. Fly's [Connectors guide](https://docs.fly.io/sprites/concepts/connectors.md#endpoint-allow--and-block-lists) documents the API-only endpoint allowlist. For the Pelican demo the proposed paths are:
+Scope the policy to both the exact demo name as its prefix and the `hacksgiving-seeps` label; leave allow-all off and check that only the intended Sprite matches. Fly's [Connectors guide](https://docs.fly.io/sprites/concepts/connectors.md#endpoint-allow--and-block-lists) documents the API-only endpoint allowlist. Matt selected `maphew/hacksgiving` on 2026-11-26, replacing the earlier Pelican example. The initial read paths are:
 
-- `/repos/maphew/pelican-themes-preview/issues`
-- `/repos/maphew/pelican-themes-preview/contents/.github/workflows/shots.yml`
-- `/repos/maphew/pelican-themes-preview/contents/.github/workflows/make-theme-outputs.yml`
+- `/repos/maphew/hacksgiving`
+- `/repos/maphew/hacksgiving/issues`
+- `/repos/maphew/hacksgiving/contents/README.md`
 
-From the Sprite, use the exact gateway base URL shown on the connector detail page (no auth header). Verify that `GET` on the issue list returns open issues #7 and #2, and that `GET /rate_limit` through the same gateway is denied. Record the statuses and issue numbers, not credentials or response headers. No successful Connector call is established by the bootstrap alone.
+From the Sprite, use the exact gateway base URL returned by gateway discovery or shown on the connector detail page (no auth header). Verify that `GET` on the repository metadata, issue list, and README succeeds, and that `GET /rate_limit` and the former Pelican repository through the same gateway are denied. An empty issue list is valid: project work is tracked in Beads. Record statuses and non-sensitive identifiers, not credentials or response headers. No successful Connector call is established by the bootstrap alone.
