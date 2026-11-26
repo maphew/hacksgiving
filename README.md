@@ -10,6 +10,11 @@ Seeps ties off loose ends and makes things grow in curves and spirals. They work
 
 A personal agent entry for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/), built on a Sprite with a Sprites Connector, Swamp for automation, and Beads for durable tasks. Bootstrapped from [maphew/swamp-beads-starter](https://github.com/maphew/swamp-beads-starter).
 
+**Repeatable demo quest:** [Breakfast from the Bog](docs/Hacksgiving-quest.md)
+provides five story checkpoints using the existing account and Seeps loop,
+with exact commands, replay rules, and a short recording route. Its live
+rehearsal still needs the Sprite sign-in described below.
+
 **Status:** private demo Sprite provisioned; the first scoped agent loop is implemented and tested, with live Swamp execution waiting for Sprite sign-in. See the [loop runbook and executed evidence](docs/Seeps-agent-loop.md), [replayable Sprite bootstrap](docs/Sprite-demo-bootstrap.md), and [rules and demo notes](plans/Hacksgiving-rules_2026-11-23.md). Beads tracks the entry (`hacksgiving-fok`) and the separate Swamp Quest (`hacksgiving-k2o`).
 
 ```bash
