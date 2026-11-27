@@ -56,7 +56,30 @@ swamp vault put default SPRITES_API_TOKEN
 If creating a brand-new Sprite for the recording, point `models/@josh/sprites/sprite/seeps-sprite.yaml`
 at a fresh `seeps-*` name (or create a new `@josh/sprites/sprite` behavior instance).
 
-### Beat 1 · Create and fire up the Fly.io Sprite (Swamp workflow)
+### Ready-to-Run Hacksgiving Demo (`seeps-boggin-hacksgiving` + `maphew/hacksgiving`)
+
+When reusing the existing `seeps-boggin-hacksgiving` Sprite and its scoped
+`seeps-github` Connector (`sX2kvn1sfZ26S_J_xqzxng`) against `maphew/hacksgiving`:
+
+1. Speak an opening line (`mood: "dry"`) as you wake the Sprite:
+   ```bash
+   swamp behavior run seeps-stage speak --input '{"text":"Let us wake the Sprite and see what has been rotting in Hacksgiving.","mood":"dry","pauseAfterMs":2400}'
+   ```
+2. Run the full Swamp-orchestrated Sprite workflow (wakes `seeps-boggin-hacksgiving`,
+   verifies the `seeps-github` Connector, reads `README.md` via Connector, finds
+   the real broken hero portrait left behind by `48d51a0`, fixes it on the Sprite,
+   verifies 0 broken links, ensures one idempotent Bead, and publishes the Swamp
+   report):
+   ```bash
+   swamp workflow run seeps-hacksgiving-demo --log
+   ```
+   (Stay silent while the steps run so the integrated `slithering` -> `branches` ->
+   `dripping` -> `leaves` -> `growing` -> `settling` soundscape fills the gap.)
+3. Read the real `grow-fix` output from Swamp data (`swamp data query ...`) and
+   speak a fresh closing line (`mood: "delight"`, weaving in `"The bog remembers."`
+   or `"I found something worth growing."`).
+
+### Beat 1 · Create and fire up a brand-new Fly.io Sprite (optional alternative)
 
 1. Speak an opening line (`mood: "dry"`) as you stir up the Sprite.
 2. Run the Sprite creation & boot workflow (layers `slithering` -> `branches` -> `leaves`):

@@ -1,0 +1,210 @@
+id: e6bd04b0-f712-4784-866b-5b028b4a272b
+name: seeps-hacksgiving-demo
+description: Reuse seeps-boggin-hacksgiving, read maphew/hacksgiving through the seeps-github Sprites Connector, find and fix the broken hero portrait in README.md on the Sprite, plant an idempotent Bead, and report results to Swamp and the floating Seeps stage.
+tags: {}
+inputs:
+  type: object
+  properties:
+    connectorId:
+      type: string
+      default: sX2kvn1sfZ26S_J_xqzxng
+      description: Scoped seeps-github Sprites Connector ID for maphew/hacksgiving.
+    repo:
+      type: string
+      default: maphew/hacksgiving
+      description: Target GitHub repository read through the Sprites Connector.
+jobs:
+  - name: hacksgiving-compost-and-grow
+    description: Wake reused Sprite, verify Connector, inspect README, grow portrait fix, verify, plant Bead, and report.
+    steps:
+      - name: stage-wake
+        description: Awaken the bog soundscape with slithering as the reused Sprite wakes.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: sprite
+            layer: slithering
+            behavior: '@josh/sprites/sprite'
+            method: lookup
+            label: Waking seeps-boggin-hacksgiving
+            detail: ${{ inputs.repo }}
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: wake-sprite
+        description: Look up and verify the existing seeps-boggin-hacksgiving Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: lookup
+        dependsOn:
+          - step: stage-wake
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-connector
+        description: Layer moving branches as the Sprites Connector gateway is checked.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: branches
+            layer: branches
+            behavior: '@josh/sprites/sprite'
+            method: gatewayList
+            label: Checking seeps-github Sprites Connector
+            detail: ${{ data.latest("seeps-sprite", "state").attributes.name }}
+        dependsOn:
+          - step: wake-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: check-connectors
+        description: Discover scoped Sprites Connectors attached to seeps-boggin-hacksgiving.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: gatewayList
+        dependsOn:
+          - step: stage-connector
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-inspect
+        description: Layer dripping water as the Sprite reads README.md through the Connector.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: inspect
+            layer: dripping
+            behavior: '@josh/sprites/sprite'
+            method: gatewayRequest
+            label: Reading README.md via Sprites Connector
+            detail: ${{ inputs.repo }}
+        dependsOn:
+          - step: check-connectors
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: read-readme-via-connector
+        description: Read maphew/hacksgiving README.md through the scoped seeps-github Connector.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: gatewayRequest
+          inputs:
+            provider: custom_api
+            connection_id: ${{ inputs.connectorId }}
+            providerPath: /repos/maphew/hacksgiving/contents/README.md
+            method: GET
+            headers:
+              Accept: application/vnd.github+json
+        dependsOn:
+          - step: stage-inspect
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-leaves
+        description: Layer falling leaves while auditing README links and hero portrait paths.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: leaves
+            layer: leaves
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Auditing README links and portrait assets
+            detail: Checking hero image and docs/ references
+        dependsOn:
+          - step: read-readme-via-connector
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: inspect-readme
+        description: Inspect the Connector-fetched README.md inside the Sprite for broken assets or links.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - python3
+              - /home/sprite/seeps-demo/scripts/sprite-hacksgiving-grow.py
+              - inspect
+        dependsOn:
+          - step: stage-leaves
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-grow
+        description: Layer growing roots and verdant blooms while patching and verifying on the Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: grow
+            layer: growing
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Fixing broken hero portrait and verifying
+            detail: Updating README.md to assets/seeps-boggin-portrait-02.png + planting Bead
+        dependsOn:
+          - step: inspect-readme
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: grow-fix
+        description: Patch the broken hero portrait in the Sprite workspace, verify 0 broken links, and ensure the idempotent Bead.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - python3
+              - /home/sprite/seeps-demo/scripts/sprite-hacksgiving-grow.py
+              - grow
+        dependsOn:
+          - step: stage-grow
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: report-results
+        description: Record the structured Hacksgiving demo report in Swamp and play the settling water drop.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: report
+          inputs:
+            spriteName: ${{ data.latest("seeps-sprite", "state").attributes.name }}
+            spriteUrl: ${{ data.latest("seeps-sprite", "state").attributes.url }}
+            repo: ${{ inputs.repo }}
+            finding: README.md referenced deleted hero portrait assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png after commit 48d51a0.
+            actionTaken: Patched README.md to assets/seeps-boggin-portrait-02.png on seeps-boggin-hacksgiving, generated unified diff, and ensured idempotent Bead seeps:maphew/hacksgiving:readme-hero-portrait:v1.
+            verification: Re-audited all local README image and doc links on Sprite -> 0 broken references remaining.
+        dependsOn:
+          - step: grow-fix
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1
