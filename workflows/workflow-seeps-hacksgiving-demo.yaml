@@ -2,17 +2,6 @@ id: e6bd04b0-f712-4784-866b-5b028b4a272b
 name: seeps-hacksgiving-demo
 description: Reuse seeps-boggin-hacksgiving, read maphew/hacksgiving through the seeps-github Sprites Connector, find and fix the broken hero portrait in README.md on the Sprite, plant an idempotent Bead, and report results to Swamp and the floating Seeps stage.
 tags: {}
-inputs:
-  type: object
-  properties:
-    connectorId:
-      type: string
-      default: sX2kvn1sfZ26S_J_xqzxng
-      description: Scoped seeps-github Sprites Connector ID for maphew/hacksgiving.
-    repo:
-      type: string
-      default: maphew/hacksgiving
-      description: Target GitHub repository read through the Sprites Connector.
 jobs:
   - name: hacksgiving-compost-and-grow
     description: Wake reused Sprite, verify Connector, inspect README, grow portrait fix, verify, plant Bead, and report.
@@ -29,7 +18,7 @@ jobs:
             behavior: '@josh/sprites/sprite'
             method: lookup
             label: Waking seeps-boggin-hacksgiving
-            detail: ${{ inputs.repo }}
+            detail: maphew/hacksgiving
         dependsOn: []
         weight: 0
         allowFailure: false
@@ -88,7 +77,7 @@ jobs:
             behavior: '@josh/sprites/sprite'
             method: gatewayRequest
             label: Reading README.md via Sprites Connector
-            detail: ${{ inputs.repo }}
+            detail: maphew/hacksgiving
         dependsOn:
           - step: check-connectors
             condition:
@@ -103,7 +92,7 @@ jobs:
           methodName: gatewayRequest
           inputs:
             provider: custom_api
-            connection_id: ${{ inputs.connectorId }}
+            connection_id: sX2kvn1sfZ26S_J_xqzxng
             providerPath: /repos/maphew/hacksgiving/contents/README.md
             method: GET
             headers:
@@ -180,6 +169,7 @@ jobs:
               - python3
               - /home/sprite/seeps-demo/scripts/sprite-hacksgiving-grow.py
               - grow
+              - --require-fix
         dependsOn:
           - step: stage-grow
             condition:
@@ -195,7 +185,7 @@ jobs:
           inputs:
             spriteName: ${{ data.latest("seeps-sprite", "state").attributes.name }}
             spriteUrl: ${{ data.latest("seeps-sprite", "state").attributes.url }}
-            repo: ${{ inputs.repo }}
+            repo: maphew/hacksgiving
             finding: README.md referenced deleted hero portrait assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png after commit 48d51a0.
             actionTaken: Patched README.md to assets/seeps-boggin-portrait-02.png on seeps-boggin-hacksgiving, generated unified diff, and ensured idempotent Bead seeps:maphew/hacksgiving:readme-hero-portrait:v1.
             verification: Re-audited all local README image and doc links on Sprite -> 0 broken references remaining.

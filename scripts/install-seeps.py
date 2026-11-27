@@ -13,6 +13,7 @@ FILES = [
     "extensions/models/seeps_compost_test.ts", "extensions/models/seeps_bd_integration_test.ts",
     "models/@maphew/seeps-compost/seeps-compost.yaml", "models/@maphew/bd/seeps-beads.yaml",
     "workflows/workflow-seeps-compost.yaml", "scripts/seeps.py", "scripts/prepare-seeps.sh",
+    "scripts/sprite-hacksgiving-grow.py",
 ]
 
 with tempfile.TemporaryDirectory(prefix="seeps-source-") as directory:

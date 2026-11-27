@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/sprite-hacksgiving-grow.py."""
+from __future__ import annotations
+
+import base64
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_PATH = ROOT / "scripts" / "sprite-hacksgiving-grow.py"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("sprite_hacksgiving_grow", SCRIPT_PATH)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestSpriteHacksgivingGrow(unittest.TestCase):
+    def setUp(self):
+        self.mod = load_module()
+
+    def test_audit_readme_flags_broken_portrait_and_accepts_tracked_docs(self):
+        current_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        result = self.mod.audit_readme(current_readme)
+        self.assertFalse(result["ok"])
+        self.assertEqual(
+            [item["raw"] for item in result["brokenImages"]],
+            ["assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png"],
+        )
+        self.assertEqual(result["brokenLinks"], [])
+
+        clean_md = (
+            '<img src="assets/seeps-boggin-portrait-02.png" alt="Seeps">\n'
+            "[Quest](docs/Repeatable-quest-lab.md)\n"
+            "[Audit](docs/audit-hook.md)\n"
+        )
+        clean = self.mod.audit_readme(clean_md)
+        self.assertTrue(clean["ok"])
+        self.assertEqual(clean["checkedCount"], 3)
+
+    def test_fetch_live_readme_skips_issues_unless_requested(self):
+        calls: list[str] = []
+        payload = base64.b64encode(b"# Seeps\n").decode("ascii")
+
+        def fake_get(path: str):
+            calls.append(path)
+            if path.endswith("/README.md"):
+                return {"content": payload, "sha": "abc123"}
+            if path.endswith("/issues"):
+                return [{"number": 1}, {"number": 2, "pull_request": {}}]
+            raise AssertionError(f"unexpected path: {path}")
+
+        with mock.patch.object(self.mod, "connector_get", side_effect=fake_get):
+            text, sha, open_issues = self.mod.fetch_live_readme()
+            self.assertEqual((text, sha, open_issues), ("# Seeps\n", "abc123", 0))
+            self.assertEqual(calls, [f"/repos/{self.mod.REPO}/contents/README.md"])
+
+            calls.clear()
+            text, sha, open_issues = self.mod.fetch_live_readme(include_issues=True)
+            self.assertEqual((text, sha, open_issues), ("# Seeps\n", "abc123", 1))
+            self.assertEqual(
+                calls,
+                [f"/repos/{self.mod.REPO}/contents/README.md", f"/repos/{self.mod.REPO}/issues"],
+            )
+
+    def test_cmd_grow_uses_live_readme_and_records_real_sha(self):
+        broken_md = (
+            "# Seeps\n"
+            '<img src="assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png" alt="Seeps">\n'
+        )
+        captured_desc: list[str] = []
+
+        def fake_ensure(title: str, description: str):
+            captured_desc.append(description)
+            return {"id": "seeps-42", "status": "open", "title": title, "reused": False}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp) / "workspace"
+            workspace.mkdir()
+            # Pre-seed a stale README.orig.md to verify cmd_grow ignores cached text.
+            (workspace / "README.orig.md").write_text("# Stale cached README\n", encoding="utf-8")
+
+            out = io.StringIO()
+            with (
+                mock.patch.object(self.mod, "WORKSPACE", workspace),
+                mock.patch.object(self.mod, "fetch_live_readme", return_value=(broken_md, "deadbeef40", 0)),
+                mock.patch.object(self.mod, "ensure_bead", side_effect=fake_ensure),
+                contextlib.redirect_stdout(out),
+            ):
+                rc = self.mod.cmd_grow(require_fix=True)
+
+            self.assertEqual(rc, 0)
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["readmeSha"], "deadbeef40")
+            self.assertEqual(data["afterBrokenCount"], 0)
+            self.assertEqual(data["bead"]["id"], "seeps-42")
+            self.assertIn("Source README SHA: deadbeef40", captured_desc[0])
+            self.assertIn(self.mod.REPLACEMENT_PORTRAIT, (workspace / "README.md").read_text(encoding="utf-8"))
+
+    def test_cmd_grow_skips_bead_on_clean_readme_and_honors_require_fix(self):
+        clean_md = '<img src="assets/seeps-boggin-portrait-02.png" alt="Seeps">\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp) / "workspace"
+            out = io.StringIO()
+            err = io.StringIO()
+            with (
+                mock.patch.object(self.mod, "WORKSPACE", workspace),
+                mock.patch.object(self.mod, "fetch_live_readme", return_value=(clean_md, "clean123", 0)),
+                mock.patch.object(self.mod, "ensure_bead") as ensure_mock,
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(err),
+            ):
+                rc_default = self.mod.cmd_grow(require_fix=False)
+                rc_required = self.mod.cmd_grow(require_fix=True)
+
+            self.assertEqual(rc_default, 0)
+            self.assertEqual(rc_required, 1)
+            ensure_mock.assert_not_called()
+            self.assertIn("no broken portrait found", err.getvalue())
+
+    def test_ensure_bead_create_reuse_duplicate_and_stderr(self):
+        created = {"id": "seeps-7", "status": "open", "title": "Fix portrait"}
+
+        with mock.patch.object(self.mod, "run_bd", side_effect=[[], created]):
+            res = self.mod.ensure_bead("Fix portrait", "desc")
+            self.assertEqual(res, {"id": "seeps-7", "status": "open", "title": "Fix portrait", "reused": False})
+
+        with mock.patch.object(self.mod, "run_bd", return_value=[created]):
+            res = self.mod.ensure_bead("Fix portrait", "desc")
+            self.assertTrue(res["reused"])
+
+        with mock.patch.object(self.mod, "run_bd", return_value=[created, created]):
+            with self.assertRaisesRegex(RuntimeError, "Duplicate Beads"):
+                self.mod.ensure_bead("Fix portrait", "desc")
+
+        err = subprocess.CalledProcessError(1, ["bd", "list"], stderr="database locked\n")
+        with mock.patch.object(subprocess, "run", side_effect=err):
+            with self.assertRaisesRegex(RuntimeError, "database locked"):
+                self.mod.run_bd(["list"])
+
+    def test_install_script_includes_sprite_hacksgiving_grow(self):
+        install_src = (ROOT / "scripts" / "install-seeps.py").read_text(encoding="utf-8")
+        self.assertIn('"scripts/sprite-hacksgiving-grow.py"', install_src)
+
+
+if __name__ == "__main__":
+    unittest.main()

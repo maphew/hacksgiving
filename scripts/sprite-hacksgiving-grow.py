@@ -25,20 +25,23 @@ EXTERNAL_REF = "seeps:maphew/hacksgiving:readme-hero-portrait:v1"
 WORKSPACE = Path.home() / "seeps-demo" / "workspace" / "hacksgiving"
 SEEPS_DEMO = Path.home() / "seeps-demo"
 
-# Current tracked assets and docs in maphew/hacksgiving (excluding deleted portrait names).
+# shortcut: manual snapshot of tracked assets/docs because the seeps-github
+# Connector allowlist only exposes README.md and issues, not /git/trees.
 KNOWN_PATHS = {
     "assets/seeps-boggin-leafy-one-favicon.png",
     "assets/seeps-boggin-portrait-02.jpg",
     "assets/seeps-boggin-portrait-02.png",
     "assets/seeps-favicon.png",
     "assets/seeps-profile.png",
-    "docs/Hacksgiving-quest.md",
-    "docs/Seeps-agent-loop.md",
-    "docs/Sprite-demo-bootstrap.md",
     "docs/Dev-notes.md",
-    "docs/coexistence.md",
+    "docs/Hacksgiving-quest.md",
     "docs/Public-release-review.md",
     "docs/Quest-player-card.md",
+    "docs/Repeatable-quest-lab.md",
+    "docs/Seeps-agent-loop.md",
+    "docs/Sprite-demo-bootstrap.md",
+    "docs/audit-hook.md",
+    "docs/coexistence.md",
     "docs/walkthrough.md",
     ".env.example",
     "AGENTS.md",
@@ -53,7 +56,6 @@ MD_LINK_RE = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
 
 def connector_get(path: str) -> dict | list:
     allowed = [
-        f"/repos/{REPO}",
         f"/repos/{REPO}/issues",
         f"/repos/{REPO}/contents/README.md",
     ]
@@ -101,37 +103,47 @@ def audit_readme(markdown: str) -> dict:
     }
 
 
-def fetch_live_readme() -> tuple[str, str, int]:
-    repo_meta = connector_get(f"/repos/{REPO}")
-    issues = connector_get(f"/repos/{REPO}/issues")
+def fetch_live_readme(include_issues: bool = False) -> tuple[str, str, int]:
     readme_obj = connector_get(f"/repos/{REPO}/contents/README.md")
     if not isinstance(readme_obj, dict) or "content" not in readme_obj:
         raise RuntimeError("Unexpected Connector README payload")
     text = base64.b64decode(readme_obj["content"]).decode("utf-8")
-    open_issues = len([i for i in issues if isinstance(i, dict) and not i.get("pull_request")]) if isinstance(issues, list) else 0
+    open_issues = 0
+    if include_issues:
+        issues = connector_get(f"/repos/{REPO}/issues")
+        if isinstance(issues, list):
+            open_issues = len([i for i in issues if isinstance(i, dict) and i.get("pull_request") is None])
     return text, str(readme_obj.get("sha", "")), open_issues
 
 
-def ensure_bead(title: str, description: str) -> dict:
+def run_bd(args: list[str]) -> dict | list:
     bd_bin = SEEPS_DEMO / "bin" / "bd"
     bd_cmd = str(bd_bin) if bd_bin.exists() else "bd"
+    try:
+        proc = subprocess.run(
+            [bd_cmd, *args, "--json"],
+            cwd=SEEPS_DEMO,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip()[:2000]
+        raise RuntimeError(f"bd {args[0]} failed ({exc.returncode}): {detail or 'no output'}") from exc
+    return json.loads(proc.stdout)
 
-    existing_proc = subprocess.run(
-        [bd_cmd, "list", "--all", "--limit", "0", "--external-ref", EXTERNAL_REF, "--json"],
-        cwd=SEEPS_DEMO,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
-    existing = json.loads(existing_proc.stdout)
+
+def ensure_bead(title: str, description: str) -> dict:
+    existing = run_bd(["list", "--all", "--limit", "0", "--external-ref", EXTERNAL_REF])
+    if isinstance(existing, list) and len(existing) > 1:
+        raise RuntimeError(f"Duplicate Beads already exist for {EXTERNAL_REF}; reconcile them manually")
     if existing:
         issue = existing[0]
         return {"id": issue["id"], "status": issue["status"], "title": issue["title"], "reused": True}
 
-    create_proc = subprocess.run(
+    issue = run_bd(
         [
-            bd_cmd,
             "create",
             "--title",
             title,
@@ -145,20 +157,13 @@ def ensure_bead(title: str, description: str) -> dict:
             "seeps,compost,hacksgiving",
             "--external-ref",
             EXTERNAL_REF,
-            "--json",
-        ],
-        cwd=SEEPS_DEMO,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
+        ]
     )
-    issue = json.loads(create_proc.stdout)
     return {"id": issue["id"], "status": issue["status"], "title": issue["title"], "reused": False}
 
 
 def cmd_inspect() -> int:
-    text, sha, open_issues = fetch_live_readme()
+    text, sha, open_issues = fetch_live_readme(include_issues=True)
     audit = audit_readme(text)
     WORKSPACE.mkdir(parents=True, exist_ok=True)
     (WORKSPACE / "README.md").write_text(text, encoding="utf-8")
@@ -178,16 +183,11 @@ def cmd_inspect() -> int:
     return 0
 
 
-def cmd_grow() -> int:
-    orig_path = WORKSPACE / "README.orig.md"
+def cmd_grow(require_fix: bool = False) -> int:
+    orig, sha, _ = fetch_live_readme()
+    WORKSPACE.mkdir(parents=True, exist_ok=True)
+    (WORKSPACE / "README.orig.md").write_text(orig, encoding="utf-8")
     readme_path = WORKSPACE / "README.md"
-    if orig_path.exists():
-        orig = orig_path.read_text(encoding="utf-8")
-        sha = "staged"
-    else:
-        orig, sha, _ = fetch_live_readme()
-        WORKSPACE.mkdir(parents=True, exist_ok=True)
-        orig_path.write_text(orig, encoding="utf-8")
 
     before = audit_readme(orig)
     updated = orig
@@ -215,19 +215,25 @@ def cmd_grow() -> int:
     if not after["ok"]:
         raise RuntimeError(f"Verification failed: remaining broken references: {after}")
 
-    bead = ensure_bead(
-        title="Fix broken Seeps Boggin hero portrait link in README.md",
-        description=(
-            f"Why: README.md referenced missing portrait(s) {', '.join(replaced) or '(already fixed)'} "
-            f"after assets/ was updated in commit 48d51a0.\n\n"
-            f"Action grown on Sprite: patched README.md to {REPLACEMENT_PORTRAIT} and wrote {patch_path}.\n"
-            f"Verification: audited {after['checkedCount']} local links/images -> 0 broken.\n"
-            f"Source README SHA: {sha}"
-        ),
-    )
+    bead = None
+    if replaced:
+        bead = ensure_bead(
+            title="Fix broken Seeps Boggin hero portrait link in README.md",
+            description=(
+                f"Why: README.md referenced missing portrait(s) {', '.join(replaced)} "
+                f"after assets/ was updated in commit 48d51a0.\n\n"
+                f"Action grown on Sprite: patched README.md to {REPLACEMENT_PORTRAIT} and wrote {patch_path}.\n"
+                f"Verification: audited {after['checkedCount']} local links/images -> 0 broken.\n"
+                f"Source README SHA: {sha}"
+            ),
+        )
+        note = "The bog remembers." if bead["reused"] else "Planted fresh Bead."
+    else:
+        note = "No broken portrait to fix."
 
     output = {
         "repo": REPO,
+        "readmeSha": sha,
         "replaced": replaced,
         "replacement": REPLACEMENT_PORTRAIT,
         "beforeBrokenCount": len(before["brokenImages"]) + len(before["brokenLinks"]),
@@ -236,19 +242,27 @@ def cmd_grow() -> int:
         "patchPath": str(patch_path),
         "diff": diff_text,
         "bead": bead,
-        "note": "The bog remembers." if bead["reused"] else "Planted fresh Bead.",
+        "note": note,
     }
     print(json.dumps(output, indent=2))
+    if require_fix and not replaced:
+        print("sprite-hacksgiving-grow: no broken portrait found to patch", file=sys.stderr)
+        return 1
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["inspect", "grow"])
+    parser.add_argument(
+        "--require-fix",
+        action="store_true",
+        help="Exit non-zero during grow when README.md has no broken portrait to patch.",
+    )
     args = parser.parse_args()
     if args.action == "inspect":
         return cmd_inspect()
-    return cmd_grow()
+    return cmd_grow(require_fix=args.require_fix)
 
 
 if __name__ == "__main__":
