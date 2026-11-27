@@ -101,6 +101,7 @@ class TestSpriteHacksgivingGrow(unittest.TestCase):
 
             self.assertEqual(rc, 0)
             data = json.loads(out.getvalue())
+            self.assertEqual(data["status"], "fixed")
             self.assertEqual(data["readmeSha"], "deadbeef40")
             self.assertEqual(data["afterBrokenCount"], 0)
             self.assertEqual(data["bead"]["id"], "seeps-42")
@@ -109,23 +110,48 @@ class TestSpriteHacksgivingGrow(unittest.TestCase):
 
     def test_cmd_grow_skips_bead_on_clean_readme_and_honors_require_fix(self):
         clean_md = '<img src="assets/seeps-boggin-portrait-02.png" alt="Seeps">\n'
+        existing_bead = {"id": "seeps-fg0", "status": "open", "title": "Fix portrait", "reused": True}
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp) / "workspace"
-            out = io.StringIO()
+            out_none = io.StringIO()
+            with (
+                mock.patch.object(self.mod, "WORKSPACE", workspace),
+                mock.patch.object(self.mod, "fetch_live_readme", return_value=(clean_md, "clean123", 0)),
+                mock.patch.object(self.mod, "lookup_existing_bead", return_value=None),
+                mock.patch.object(self.mod, "ensure_bead") as ensure_mock,
+                contextlib.redirect_stdout(out_none),
+            ):
+                rc_none = self.mod.cmd_grow(require_fix=False)
+                ensure_mock.assert_not_called()
+
+            self.assertEqual(rc_none, 0)
+            data_none = json.loads(out_none.getvalue())
+            self.assertEqual(data_none["status"], "healthy")
+            self.assertIsNone(data_none["bead"])
+
+            out_reused = io.StringIO()
             err = io.StringIO()
             with (
                 mock.patch.object(self.mod, "WORKSPACE", workspace),
                 mock.patch.object(self.mod, "fetch_live_readme", return_value=(clean_md, "clean123", 0)),
+                mock.patch.object(self.mod, "lookup_existing_bead", return_value=existing_bead),
                 mock.patch.object(self.mod, "ensure_bead") as ensure_mock,
-                contextlib.redirect_stdout(out),
+                contextlib.redirect_stdout(out_reused),
                 contextlib.redirect_stderr(err),
             ):
                 rc_default = self.mod.cmd_grow(require_fix=False)
+                first_json = out_reused.getvalue()
+                out_reused.truncate(0)
+                out_reused.seek(0)
                 rc_required = self.mod.cmd_grow(require_fix=True)
+                ensure_mock.assert_not_called()
 
             self.assertEqual(rc_default, 0)
             self.assertEqual(rc_required, 1)
-            ensure_mock.assert_not_called()
+            data_reused = json.loads(first_json)
+            self.assertEqual(data_reused["status"], "healthy")
+            self.assertEqual(data_reused["bead"], existing_bead)
+            self.assertIn("The bog remembers.", data_reused["note"])
             self.assertIn("no broken portrait found", err.getvalue())
 
     def test_ensure_bead_create_reuse_duplicate_and_stderr(self):
@@ -148,9 +174,32 @@ class TestSpriteHacksgivingGrow(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "database locked"):
                 self.mod.run_bd(["list"])
 
-    def test_install_script_includes_sprite_hacksgiving_grow(self):
-        install_src = (ROOT / "scripts" / "install-seeps.py").read_text(encoding="utf-8")
-        self.assertIn('"scripts/sprite-hacksgiving-grow.py"', install_src)
+    def test_install_script_includes_sprite_hacksgiving_grow_and_supports_grow_only(self):
+        install_path = ROOT / "scripts" / "install-seeps.py"
+        spec = importlib.util.spec_from_file_location("install_seeps", install_path)
+        assert spec is not None and spec.loader is not None
+        install_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(install_mod)
+
+        self.assertIn("scripts/sprite-hacksgiving-grow.py", install_mod.FILES)
+        calls: list[tuple[list[str], bytes | None]] = []
+
+        def fake_run(cmd, input=None, check=False):
+            calls.append((cmd, input))
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch.object(install_mod.subprocess, "run", side_effect=fake_run):
+            rc = install_mod.main(["--grow-only"])
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(calls), 1)
+        cmd, payload = calls[0]
+        self.assertIn("exec", cmd)
+        self.assertTrue(any("sprite-hacksgiving-grow.py" in part for part in cmd))
+        self.assertFalse(any("prepare-seeps.sh" in part for part in cmd))
+        assert payload is not None
+        self.assertIn(b"def lookup_existing_bead", payload)
+        self.assertNotIn(b"\r\n", payload)
 
 
 if __name__ == "__main__":

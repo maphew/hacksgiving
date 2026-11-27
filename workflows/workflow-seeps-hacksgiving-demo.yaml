@@ -150,8 +150,8 @@ jobs:
             layer: growing
             behavior: '@josh/sprites/sprite'
             method: exec
-            label: Fixing broken hero portrait and verifying
-            detail: Updating README.md to assets/seeps-boggin-portrait-02.png + planting Bead
+            label: Checking and growing README fix on Sprite
+            detail: Auditing hero portrait and ensuring idempotent Bead
         dependsOn:
           - step: inspect-readme
             condition:
@@ -159,7 +159,7 @@ jobs:
         weight: 0
         allowFailure: false
       - name: grow-fix
-        description: Patch the broken hero portrait in the Sprite workspace, verify 0 broken links, and ensure the idempotent Bead.
+        description: Patch any broken hero portrait in the Sprite workspace, verify 0 broken links, and ensure or verify the idempotent Bead.
         task:
           type: model_method
           modelIdOrName: seeps-sprite
@@ -169,7 +169,6 @@ jobs:
               - python3
               - /home/sprite/seeps-demo/scripts/sprite-hacksgiving-grow.py
               - grow
-              - --require-fix
         dependsOn:
           - step: stage-grow
             condition:
@@ -186,9 +185,9 @@ jobs:
             spriteName: ${{ data.latest("seeps-sprite", "state").attributes.name }}
             spriteUrl: ${{ data.latest("seeps-sprite", "state").attributes.url }}
             repo: maphew/hacksgiving
-            finding: README.md referenced deleted hero portrait assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png after commit 48d51a0.
-            actionTaken: Patched README.md to assets/seeps-boggin-portrait-02.png on seeps-boggin-hacksgiving, generated unified diff, and ensured idempotent Bead seeps:maphew/hacksgiving:readme-hero-portrait:v1.
-            verification: Re-audited all local README image and doc links on Sprite -> 0 broken references remaining.
+            finding: 'Audited live maphew/hacksgiving README.md through the seeps-github Sprites Connector (see grow-fix execStdout for exact before/after counts and README blob SHA).'
+            actionTaken: 'Ran sprite-hacksgiving-grow.py grow on seeps-boggin-hacksgiving: patched any broken hero portrait to assets/seeps-boggin-portrait-02.png, wrote readme-portrait.patch, and ensured or verified idempotent Bead seeps:maphew/hacksgiving:readme-hero-portrait:v1.'
+            verification: 'Re-audited all local README image and doc links on Sprite -> 0 broken references remaining.'
         dependsOn:
           - step: grow-fix
             condition:

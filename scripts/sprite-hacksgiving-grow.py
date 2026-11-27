@@ -134,13 +134,20 @@ def run_bd(args: list[str]) -> dict | list:
     return json.loads(proc.stdout)
 
 
-def ensure_bead(title: str, description: str) -> dict:
+def lookup_existing_bead() -> dict | None:
     existing = run_bd(["list", "--all", "--limit", "0", "--external-ref", EXTERNAL_REF])
     if isinstance(existing, list) and len(existing) > 1:
         raise RuntimeError(f"Duplicate Beads already exist for {EXTERNAL_REF}; reconcile them manually")
     if existing:
         issue = existing[0]
         return {"id": issue["id"], "status": issue["status"], "title": issue["title"], "reused": True}
+    return None
+
+
+def ensure_bead(title: str, description: str) -> dict:
+    existing = lookup_existing_bead()
+    if existing:
+        return existing
 
     issue = run_bd(
         [
@@ -227,13 +234,21 @@ def cmd_grow(require_fix: bool = False) -> int:
                 f"Source README SHA: {sha}"
             ),
         )
+        status = "fixed"
         note = "The bog remembers." if bead["reused"] else "Planted fresh Bead."
     else:
-        note = "No broken portrait to fix."
+        bead = lookup_existing_bead()
+        status = "healthy"
+        note = (
+            "README is already healthy (0 broken references). The bog remembers."
+            if bead
+            else "README is already healthy (0 broken references)."
+        )
 
     output = {
         "repo": REPO,
         "readmeSha": sha,
+        "status": status,
         "replaced": replaced,
         "replacement": REPLACEMENT_PORTRAIT,
         "beforeBrokenCount": len(before["brokenImages"]) + len(before["brokenLinks"]),

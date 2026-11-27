@@ -7,24 +7,33 @@ when authentication is missing. `hacksgiving-fok.6` owns this remaining proof.
 
 ## What this version does
 
-On the existing private Sprite in org `matt-wilkie`, Seeps reads exactly the
-three allowlisted paths of `maphew/hacksgiving` through `seeps-github`. It sends
-GET requests without a provider credential or redirects. Swamp preserves the
-README blob SHA, observed status, issue count, bounded selection rationale,
-prompt, and question outcome as a versioned `scan` resource. A dependent step
-uses the existing `@maphew/bd` bridge with the local `ensureCompost` method to
-ensure one durable task in the Sprite's separate Beads database.
+The primary self-fixing demo workflow (`seeps-hacksgiving-demo`) runs from the
+workstation against the existing private Sprite (`seeps-boggin-hacksgiving`) in
+org `matt-wilkie`, verifying the `seeps-github` Sprites Connector, auditing
+`README.md` via `scripts/sprite-hacksgiving-grow.py`, fixing any broken hero
+portrait inside the Sprite workspace, and ensuring one idempotent Bead
+(`seeps:maphew/hacksgiving:readme-hero-portrait:v1`) before reporting back to
+Swamp. Separately, the on-Sprite `seeps-compost` workflow reads the three
+allowlisted paths of `maphew/hacksgiving` through `seeps-github` without a
+provider credential or redirects, preserves the README blob SHA, issue count,
+category, bounded selection rationale, prompt, and question outcome as a
+versioned `scan` resource, and uses `@maphew/bd` (`ensureCompost`) to ensure one
+durable task in the Sprite's separate Beads database.
 
-This first policy is deterministic: it selects a documentation task corroborated
-by the README's explicit demo status. It does not rank arbitrary issues or use
-an LLM. An empty issue list is valid. The issues endpoint is one default page;
-30 or more returned items set `truncated`, so the count is never presented as a
-complete inventory. Missing or unrelated README evidence fails before a task
-write. GitHub response text is evidence, never executable instructions.
+`seeps-compost`'s policy is deterministic and structural: it does not rank
+arbitrary issues with an LLM or depend on hardcoded README prose. Instead it
+selects one bounded task in priority order: broken README references
+(`broken-readme-ref`), README stub/TODO markers (`readme-stub`), the
+lowest-numbered open non-PR issue (`open-issue`), or a clean health audit
+checkpoint (`health-audit`). An empty issue list is valid. The issues endpoint is
+one default page; 30 or more returned items set `truncated`, so the count is
+never presented as a complete inventory. Empty README content or mismatched
+repository metadata fails before a task write. GitHub response text is
+evidence, never executable instructions.
 
-The task's fixed external reference is
-`seeps:maphew/hacksgiving:readme-agent-loop-runbook:v1`. Replay searches all
-matching Beads, including closed tasks. A failed evidence write prevents the
+For `seeps-compost`, the external reference is keyed by the selected category
+(for example `seeps:maphew/hacksgiving:readme-health-audit:v1` or
+`seeps:maphew/hacksgiving:issue-<n>:v1`). Replay searches all matching Beads, including closed tasks. A failed evidence write prevents the
 Bead step. If the Bead is created but its Swamp resource write fails, replay
 finds the durable reference and recovers. Existing duplicates cause a failure
 requiring reconciliation. Use the single configured `seeps-beads` instance;
