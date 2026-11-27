@@ -1,0 +1,118 @@
+id: a6604245-6cfd-428e-9bc9-1d60b285f6b2
+name: seeps-sprite-create
+description: Create and fire up a Fly.io Sprite, verify its runtime and Connectors, and drive live bog soundscape cues.
+tags: {}
+inputs:
+  type: object
+  properties:
+    bootCheckCmd:
+      type: string
+      default: uname -a && pwd && git --version
+      description: Command executed inside the Sprite to wake and verify the runtime.
+jobs:
+  - name: provision-and-boot
+    description: Provision the Sprite, fire up its shell, and discover configured Connectors.
+    steps:
+      - name: stage-wake
+        description: Signal Sprite creation to the live Seeps stage soundscape.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: sprite
+            layer: slithering
+            behavior: '@josh/sprites/sprite'
+            method: create
+            label: Raising a Fly.io Sprite from the bog
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: create-sprite
+        description: Provision the configured admin-only Fly.io Sprite via @josh/sprites/sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: create
+          inputs:
+            labels:
+              - hacksgiving-seeps
+            url_settings:
+              auth: sprite
+              private_access: admins
+        dependsOn:
+          - step: stage-wake
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-boot
+        description: Layer branch movement as the Sprite boots and runs its smoke check.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: branches
+            layer: branches
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Firing up the Sprite shell
+            detail: ${{ data.latest("seeps-sprite", "state").attributes.name }}
+        dependsOn:
+          - step: create-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: fire-up-sprite
+        description: Execute a boot verification command inside the newly created Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - bash
+              - -lc
+              - ${{ inputs.bootCheckCmd }}
+        dependsOn:
+          - step: stage-boot
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: check-connectors
+        description: Discover Sprites Connectors visible from inside the Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: gatewayList
+        dependsOn:
+          - step: fire-up-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-ready
+        description: Layer falling leaves as the Sprite settles ready for repository inspection.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: leaves
+            layer: leaves
+            behavior: '@josh/sprites/sprite'
+            method: gatewayList
+            label: Sprite awake and ready to inspect
+            detail: ${{ data.latest("seeps-sprite", "state").attributes.url }}
+        dependsOn:
+          - step: check-connectors
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1

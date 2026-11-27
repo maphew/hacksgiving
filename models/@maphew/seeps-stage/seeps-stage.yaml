@@ -1,0 +1,10 @@
+type: '@maphew/seeps-stage'
+typeVersion: 2026.11.27.1
+id: 8cd2e6a7-03b3-4071-a49c-61287d0bdfb9
+name: seeps-stage
+version: 1
+tags: {}
+globalArguments:
+  stageUrl: http://127.0.0.1:8076
+  timeoutMs: 3000
+methods: {}

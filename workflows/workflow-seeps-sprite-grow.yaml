@@ -1,0 +1,203 @@
+id: f126ca5e-4e37-41a4-ab11-ad295776d97b
+name: seeps-sprite-grow
+description: Inspect a repository inside the Fly.io Sprite, grow or fix a bounded loose end, verify the result, and report back to Swamp and the Seeps stage.
+tags: {}
+inputs:
+  type: object
+  required:
+    - repo
+    - inspectCmd
+    - growCmd
+    - verifyCmd
+  properties:
+    repo:
+      type: string
+      description: Target repository identifier (for example owner/repo).
+    inspectCmd:
+      type: string
+      description: Shell command run on the Sprite to inspect the repository and locate what needs growing or fixing.
+    growCmd:
+      type: string
+      description: Shell command run on the Sprite to apply the bounded fix or growth.
+    verifyCmd:
+      type: string
+      description: Shell command run on the Sprite to verify the change.
+    finding:
+      type: string
+      default: Bounded loose end identified during Sprite inspection
+      description: Plain-English description of what needed growing or fixing.
+    actionTaken:
+      type: string
+      default: Applied bounded growth/fix inside the Sprite checkout
+      description: Plain-English description of the change performed.
+    verification:
+      type: string
+      default: Verification command exited cleanly on the Sprite
+      description: Summary of the verification check.
+    beadId:
+      type: string
+      default: ''
+      description: Optional Bead ID associated with this work.
+jobs:
+  - name: inspect-grow-report
+    description: Wake Sprite, inspect target repo, grow/fix, verify, and emit final report.
+    steps:
+      - name: stage-wake
+        description: Awaken the swamp soundscape as the Sprite is looked up.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: sprite
+            layer: slithering
+            behavior: '@josh/sprites/sprite'
+            method: lookup
+            label: Waking the Fly.io Sprite
+            detail: ${{ inputs.repo }}
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: lookup-sprite
+        description: Refresh Sprite metadata and verify its identity.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: lookup
+        dependsOn:
+          - step: stage-wake
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-inspect
+        description: Add dripping seepage layer as repository inspection begins.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: inspect
+            layer: dripping
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Inspecting repository for loose ends
+            detail: ${{ inputs.repo }}
+        dependsOn:
+          - step: lookup-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: inspect-repo
+        description: Inspect the target repository inside the Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - bash
+              - -lc
+              - ${{ inputs.inspectCmd }}
+        dependsOn:
+          - step: stage-inspect
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-grow
+        description: Layer growing stems and verdant swells while applying the fix.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: grow
+            layer: growing
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Growing the fix on the Sprite
+            detail: ${{ inputs.finding }}
+        dependsOn:
+          - step: inspect-repo
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: grow-fix
+        description: Apply the bounded growth or fix inside the Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - bash
+              - -lc
+              - ${{ inputs.growCmd }}
+        dependsOn:
+          - step: stage-grow
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-verify
+        description: Layer swaying branches while running verification checks.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: branches
+            layer: branches
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Testing the roots
+            detail: ${{ inputs.actionTaken }}
+        dependsOn:
+          - step: grow-fix
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: verify-fix
+        description: Verify the fix inside the Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprite
+          methodName: exec
+          inputs:
+            cmd:
+              - bash
+              - -lc
+              - ${{ inputs.verifyCmd }}
+        dependsOn:
+          - step: stage-verify
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: report-results
+        description: Record the structured report in Swamp and finish the stage soundscape.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: report
+          inputs:
+            spriteName: ${{ data.latest("seeps-sprite", "state").attributes.name }}
+            spriteUrl: ${{ data.latest("seeps-sprite", "state").attributes.url }}
+            repo: ${{ inputs.repo }}
+            finding: ${{ inputs.finding }}
+            actionTaken: ${{ inputs.actionTaken }}
+            verification: ${{ inputs.verification }}
+            beadId: ${{ inputs.beadId }}
+        dependsOn:
+          - step: verify-fix
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1

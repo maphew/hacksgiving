@@ -85,6 +85,14 @@ export const COMMUNITY_QUERIES = Object.freeze([
 
 export const DEFAULT_MODEL_ID = 'eleven_multilingual_v2';
 export const MAX_LINE_CHARS = 140;
+export const MAX_STAGE_LINE_CHARS = 220;
+
+export const STAGE_MOODS = Object.freeze({
+  dry: Object.freeze({ v3Tag: '[dryly, low, unhurried]', stabilityDelta: 0, style: 0.12 }),
+  delight: Object.freeze({ v3Tag: '[warmly, brief quiet chuckle, then settling back down]', stabilityDelta: -0.1, style: 0.26 }),
+  hushed: Object.freeze({ v3Tag: '[hushed, close-mic, calm]', stabilityDelta: 0.06, style: 0.08 }),
+  warn: Object.freeze({ v3Tag: '[measured, dryly cautious]', stabilityDelta: 0.04, style: 0.16 }),
+});
 
 export function normalizeLineText(text) {
   return String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -159,6 +167,37 @@ export function buildTtsPayload(lineKey, voice = {}, modelId = DEFAULT_MODEL_ID,
   }
   return {
     text: isCustom ? normalized : (isV3 ? line.v3Text : line.text),
+    model_id: effectiveModel,
+    voice_settings: voiceSettings,
+  };
+}
+
+export function stageLineCacheKey(text, mood = 'dry') {
+  const safeMood = STAGE_MOODS[mood] ? mood : 'dry';
+  return `stage-${safeMood}-t${hashLineText(`${safeMood}:${normalizeLineText(text)}`)}`;
+}
+
+export function buildStageTtsPayload(text, mood = 'dry', voice = {}, modelId = DEFAULT_MODEL_ID) {
+  const normalized = normalizeLineText(text);
+  if (!normalized) throw new Error('Stage narration text cannot be empty.');
+  if (normalized.length > MAX_STAGE_LINE_CHARS) {
+    throw new Error(`Stage narration text must be ${MAX_STAGE_LINE_CHARS} characters or fewer.`);
+  }
+  const moodSpec = STAGE_MOODS[mood] || STAGE_MOODS.dry;
+  const effectiveModel = modelId || DEFAULT_MODEL_ID;
+  const isV3 = effectiveModel === 'eleven_v3';
+  const baseStability = typeof voice.stability === 'number' ? voice.stability : 0.42;
+  const stability = Math.max(0.2, Math.min(0.95, baseStability + moodSpec.stabilityDelta));
+  const voiceSettings = {
+    stability: Number(stability.toFixed(2)),
+    similarity_boost: typeof voice.similarity_boost === 'number' ? voice.similarity_boost : 0.78,
+  };
+  if (!isV3) {
+    voiceSettings.style = moodSpec.style;
+    voiceSettings.use_speaker_boost = true;
+  }
+  return {
+    text: isV3 ? `${moodSpec.v3Tag} ${normalized}` : normalized,
     model_id: effectiveModel,
     voice_settings: voiceSettings,
   };

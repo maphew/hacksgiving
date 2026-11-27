@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -9,13 +9,18 @@ import {
   DEFAULT_MODEL_ID,
   LOCAL_VOICES,
   MAX_LINE_CHARS,
+  MAX_STAGE_LINE_CHARS,
   PREMADE_VOICES,
+  STAGE_MOODS,
+  buildStageTtsPayload,
   buildTtsPayload,
   lineCacheId,
   normalizeLineText,
   parseDotEnv,
   safeSlug,
+  stageLineCacheKey,
 } from './voices.mjs';
+import { mapBehaviorToLayer } from './soundscape.mjs';
 import {
   DEFAULT_PROMPT,
   checkLocalPrerequisites,
@@ -32,6 +37,9 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
 };
 
 const VALID_VOICE_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -75,6 +83,18 @@ async function parseErrorDetail(response) {
   }
 }
 
+export function parseSwampOutputPath(relPath) {
+  const parts = String(relPath || '').replace(/\\/g, '/').split('/').filter(Boolean);
+  // .swamp/outputs/<@scope>/<modelType>/<method>/<file>.yaml  OR  <modelType>/<method>/<file>.yaml
+  if (parts.length < 3) return null;
+  const file = parts[parts.length - 1];
+  if (!file.endsWith('.yaml') && !file.endsWith('.yml')) return null;
+  const method = parts[parts.length - 2];
+  const behavior = parts.slice(0, -2).join('/');
+  if (!behavior || behavior.includes('seeps-stage')) return null;
+  return { behavior, method, file };
+}
+
 export function createApp({
   demoDir,
   repoRoot = resolve(demoDir, '../..'),
@@ -82,9 +102,63 @@ export function createApp({
   fetchImpl = fetch,
   localPrereqs = checkLocalPrerequisites,
   runLocal = runLocalSeeps,
+  watchSwamp = false,
 } = {}) {
   const audioDir = join(demoDir, 'audio');
+  const assetsDir = join(repoRoot, 'assets');
   const premadeBySlug = new Map(PREMADE_VOICES.map(v => [v.slug, v]));
+  const stageClients = new Set();
+  const recentStageEvents = [];
+  const seenSwampOutputs = new Set();
+
+  function broadcastStage(eventName, data) {
+    const record = { eventName, data, at: new Date().toISOString() };
+    recentStageEvents.push(record);
+    while (recentStageEvents.length > 40) recentStageEvents.shift();
+    const frame = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const client of [...stageClients]) {
+      try {
+        client.write(frame);
+      } catch {
+        stageClients.delete(client);
+      }
+    }
+  }
+
+  function startSwampOutputsWatcher() {
+    const outputsDir = join(repoRoot, '.swamp', 'outputs');
+    if (!existsSync(outputsDir)) return null;
+    try {
+      const watcher = watch(outputsDir, { recursive: true }, (_eventType, filename) => {
+        if (!filename) return;
+        const parsed = parseSwampOutputPath(filename);
+        if (!parsed) return;
+        const key = `${parsed.behavior}/${parsed.method}/${parsed.file}`;
+        if (seenSwampOutputs.has(key)) return;
+        seenSwampOutputs.add(key);
+        if (seenSwampOutputs.size > 500) seenSwampOutputs.clear();
+        const layer = mapBehaviorToLayer(parsed.behavior, parsed.method, '');
+        broadcastStage('behavior', {
+          type: 'behavior',
+          cue: layer === 'slithering' ? 'sprite' : (layer === 'growing' ? 'grow' : (layer === 'dripping' ? 'inspect' : layer)),
+          layer,
+          behavior: parsed.behavior,
+          method: parsed.method,
+          label: `${parsed.behavior} · ${parsed.method}`,
+          source: 'swamp-watcher',
+          emittedAt: new Date().toISOString(),
+        });
+      });
+      watcher.on('error', () => { /* non-fatal on transient FS watch errors */ });
+      return watcher;
+    } catch {
+      return null;
+    }
+  }
+
+  if (watchSwamp) {
+    startSwampOutputsWatcher();
+  }
 
   function getCachedPath(cacheKey) {
     return join(audioDir, `el-${safeSlug(cacheKey)}.mp3`);
@@ -286,12 +360,11 @@ export function createApp({
     }
   }
 
-  function handleStatic(reqUrl, res) {
-    const pathname = reqUrl.pathname === '/' ? '/index.html' : decodeURIComponent(reqUrl.pathname);
-    const rel = normalize(pathname).replace(/^([/\\])+/, '');
-    const fullPath = resolve(demoDir, rel);
-    const rootWithSep = resolve(demoDir) + (process.platform === 'win32' ? '\\' : '/');
-    if (fullPath !== resolve(demoDir) && !fullPath.startsWith(rootWithSep)) {
+  function serveFileFromRoot(rootDir, rawPathname, res) {
+    const rel = normalize(rawPathname).replace(/^([/\\])+/, '');
+    const fullPath = resolve(rootDir, rel);
+    const rootWithSep = resolve(rootDir) + (process.platform === 'win32' ? '\\' : '/');
+    if (fullPath !== resolve(rootDir) && !fullPath.startsWith(rootWithSep)) {
       res.writeHead(403);
       return res.end('Forbidden');
     }
@@ -306,6 +379,150 @@ export function createApp({
     }
     res.writeHead(200, headers);
     return res.end(readFileSync(fullPath));
+  }
+
+  function handleStatic(reqUrl, res) {
+    const decoded = decodeURIComponent(reqUrl.pathname);
+    if (decoded === '/stage' || decoded === '/stage/') {
+      return serveFileFromRoot(demoDir, '/stage.html', res);
+    }
+    if (decoded.startsWith('/assets/')) {
+      return serveFileFromRoot(assetsDir, decoded.slice('/assets/'.length), res);
+    }
+    const pathname = decoded === '/' ? '/index.html' : decoded;
+    return serveFileFromRoot(demoDir, pathname, res);
+  }
+
+  function handleStageStream(req, res) {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+    });
+    const hello = {
+      hasApiKey: Boolean(env.apiKey),
+      hasEnvVoice: Boolean(env.voiceId),
+      recent: recentStageEvents.slice(-10),
+    };
+    res.write(`event: hello\ndata: ${JSON.stringify(hello)}\n\n`);
+    stageClients.add(res);
+    const keepalive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(keepalive);
+        stageClients.delete(res);
+      }
+    }, 20_000);
+    keepalive.unref?.();
+    if (typeof req.on === 'function') {
+      req.on('close', () => {
+        clearInterval(keepalive);
+        stageClients.delete(res);
+      });
+    }
+  }
+
+  async function handleStageEvent(req, res) {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: 'Invalid JSON request.' });
+    }
+    const cue = String(body.cue ?? '').trim().slice(0, 40) || 'inspect';
+    const behavior = String(body.behavior ?? 'swamp').trim().slice(0, 120);
+    const method = String(body.method ?? 'step').trim().slice(0, 120);
+    const layer = String(body.layer ?? '').trim() || mapBehaviorToLayer(behavior, method, cue);
+    const label = String(body.label ?? `${behavior} · ${method}`).trim().slice(0, 160);
+    const eventName = body.type === 'report' ? 'report' : 'behavior';
+    const payload = {
+      type: eventName,
+      cue,
+      layer,
+      behavior,
+      method,
+      label,
+      detail: body.detail ? String(body.detail).slice(0, 500) : null,
+      report: body.report ?? null,
+      emittedAt: body.emittedAt || new Date().toISOString(),
+    };
+    broadcastStage(eventName, payload);
+    return sendJson(res, 200, { ok: true, listeners: stageClients.size, event: payload });
+  }
+
+  async function handleStageSpeak(req, res) {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: 'Invalid JSON request.' });
+    }
+    const text = normalizeLineText(body.text);
+    if (!text) {
+      return sendJson(res, 400, { error: 'Narration text cannot be empty.' });
+    }
+    if (text.length > MAX_STAGE_LINE_CHARS) {
+      return sendJson(res, 400, { error: `Narration text must be ${MAX_STAGE_LINE_CHARS} characters or fewer.` });
+    }
+    const mood = STAGE_MOODS[body.mood] ? body.mood : 'dry';
+    const pauseAfterMs = Number.isFinite(Number(body.pauseAfterMs))
+      ? Math.max(0, Math.min(15_000, Math.round(Number(body.pauseAfterMs))))
+      : 1800;
+    const payload = {
+      text,
+      mood,
+      cue: body.cue ? String(body.cue).slice(0, 40) : null,
+      signaturePhrase: body.signaturePhrase ? String(body.signaturePhrase).slice(0, 120) : null,
+      pauseAfterMs,
+      spokenAt: body.spokenAt || new Date().toISOString(),
+    };
+    broadcastStage('speak', payload);
+    return sendJson(res, 200, { ok: true, listeners: stageClients.size, speech: payload });
+  }
+
+  async function handleStageTts(req, res) {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: 'Invalid JSON request.' });
+    }
+    const text = normalizeLineText(body.text);
+    if (!text) return sendJson(res, 400, { error: 'Narration text cannot be empty.' });
+    if (text.length > MAX_STAGE_LINE_CHARS) {
+      return sendJson(res, 400, { error: `Narration text must be ${MAX_STAGE_LINE_CHARS} characters or fewer.` });
+    }
+    const mood = STAGE_MOODS[body.mood] ? body.mood : 'dry';
+    const resolvedId = env.voiceId || PREMADE_VOICES[0].id;
+    const voicePrefix = env.voiceId ? 'env-voice' : PREMADE_VOICES[0].slug;
+    const voiceMeta = env.voiceId ? {} : PREMADE_VOICES[0];
+    const cacheId = stageLineCacheKey(text, mood);
+    const cachePath = getCachedPath(`${voicePrefix}-${cacheId}`);
+
+    if (!body.refresh && existsSync(cachePath)) {
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'X-Bog-Cache': 'hit', 'X-Bog-Cache-Id': cacheId });
+      return res.end(readFileSync(cachePath));
+    }
+    if (!env.apiKey) {
+      return sendJson(res, 401, { error: 'Add ELEVENLABS_API_KEY to .env to synthesize live Seeps stage narration.' });
+    }
+
+    const payload = buildStageTtsPayload(text, mood, voiceMeta, env.modelId);
+    try {
+      const response = await synthesize(resolvedId, payload);
+      if (!response.ok) {
+        const detail = await parseErrorDetail(response);
+        return sendJson(res, response.status, { error: `ElevenLabs synthesis failed.${detail ? ` (${detail})` : ''}` });
+      }
+      const audioBuffer = Buffer.from(await response.arrayBuffer());
+      mkdirSync(audioDir, { recursive: true });
+      writeFileSync(cachePath, audioBuffer);
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'X-Bog-Cache': 'miss', 'X-Bog-Cache-Id': cacheId });
+      return res.end(audioBuffer);
+    } catch (err) {
+      return sendJson(res, 502, { error: `Could not reach ElevenLabs: ${err.message}` });
+    }
   }
 
   async function handleLocalStatus(res) {
@@ -410,6 +627,18 @@ export function createApp({
         cached: listCachedMap(),
       });
     }
+    if (req.method === 'GET' && reqUrl.pathname === '/api/stage/stream') {
+      return handleStageStream(req, res);
+    }
+    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/event') {
+      return handleStageEvent(req, res);
+    }
+    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/speak') {
+      return handleStageSpeak(req, res);
+    }
+    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/tts') {
+      return handleStageTts(req, res);
+    }
     if (req.method === 'GET' && reqUrl.pathname === '/api/local/status') {
       return handleLocalStatus(res);
     }
@@ -439,11 +668,12 @@ if (isMain) {
   const demoDir = resolve(fileURLToPath(new URL('.', import.meta.url)));
   const repoRoot = resolve(demoDir, '../..');
   const env = loadEnv(repoRoot);
-  const server = createServer(createApp({ demoDir, repoRoot, env }));
+  const server = createServer(createApp({ demoDir, repoRoot, env, watchSwamp: true }));
   server.listen(port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${port}/`;
-    const mode = env.apiKey ? 'ElevenLabs key detected (.env): premade + community enabled' : 'no ELEVENLABS_API_KEY in .env: premade previews & local clips only';
-    console.log(`Seeps Boggin rehearsal listening at ${url} (${mode})`);
+    const stageUrl = `http://127.0.0.1:${port}/stage`;
+    const mode = env.apiKey ? 'ElevenLabs key detected (.env): premade + community + live stage voice enabled' : 'no ELEVENLABS_API_KEY in .env: procedural swamp + local clips only';
+    console.log(`Seeps Boggin rehearsal listening at ${url} · floating corner stage at ${stageUrl} (${mode})`);
     if (openBrowser) {
       if (process.platform === 'win32') execFile('cmd', ['/c', 'start', '', url]);
       else if (process.platform === 'darwin') execFile('open', [url]);
