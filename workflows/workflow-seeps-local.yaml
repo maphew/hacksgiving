@@ -1,0 +1,51 @@
+id: b0ec7d51-9493-4aa4-a044-3032bfb90537
+name: seeps-local
+description: Inspect a local git repository read-only, record evidence, then ensure one idempotent Bead in that repo.
+inputs:
+  type: object
+  required:
+    - repoPath
+  properties:
+    repoPath:
+      type: string
+      description: Local path to a git repository with Beads (.beads/) initialized.
+    prompt:
+      type: string
+      default: Compost this repo. Grow something we can breakfast on in the morning.
+    questionTimeoutSeconds:
+      type: integer
+      default: 15
+jobs:
+  - name: compost
+    steps:
+      - name: read-and-decide
+        task:
+          type: model_method
+          modelIdOrName: seeps-local
+          methodName: scan
+          inputs:
+            repoPath: ${{ inputs.repoPath }}
+            prompt: ${{ inputs.prompt }}
+            questionTimeoutSeconds: ${{ inputs.questionTimeoutSeconds }}
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: plant-bead
+        task:
+          type: model_method
+          modelIdOrName: seeps-beads
+          methodName: ensureLocalCompost
+          inputs:
+            repoPath: ${{ data.latest("seeps-local", "scan").attributes.repoPath }}
+            title: ${{ data.latest("seeps-local", "scan").attributes.task.title }}
+            description: ${{ data.latest("seeps-local", "scan").attributes.task.description }}
+            externalRef: ${{ data.latest("seeps-local", "scan").attributes.task.externalRef }}
+        dependsOn:
+          - step: read-and-decide
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1

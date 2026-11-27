@@ -28,6 +28,7 @@
 # Private, disposable operator replies and loop serialization.
 .seeps-answers/
 .seeps-loop.lock
+.seeps-local.lock
 __pycache__/
 
 # Local configuration and credentials. Publish only the blank template.

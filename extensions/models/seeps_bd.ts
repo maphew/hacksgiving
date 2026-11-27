@@ -1,6 +1,15 @@
 /** Add stable external-reference replay protection to the existing Beads bridge. */
+import { join } from "node:path";
 import { z } from "npm:zod@4.1.12";
 import { TaskSchema } from "./seeps_compost.ts";
+
+// Swamp merges model globalArguments into method arguments before validation, so do not use .strict() here.
+export const LocalEnsureSchema = z.object({
+  repoPath: z.string().min(1),
+  title: z.string().min(1).max(200),
+  description: z.string().min(1).max(12000),
+  externalRef: z.string().startsWith("seeps:local:"),
+});
 
 type Config = { bdCommand?: string; bdDir?: string };
 export async function bdJson(config: Config, args: string[]): Promise<unknown> {
@@ -23,9 +32,10 @@ const RawIssue = z.object({
 });
 export type BdCall = (args: string[]) => Promise<unknown>;
 
-/** Called under the one configured seeps-beads behavior lock. Includes closed work. */
-export async function ensureTask(raw: unknown, call: BdCall) {
-  const task = TaskSchema.parse(raw);
+async function ensureValidatedTask(
+  task: { title: string; description: string; externalRef: string },
+  call: BdCall,
+) {
   const existing = z.array(RawIssue).parse(await call([
     "list", "--all", "--limit", "0", "--external-ref", task.externalRef,
   ]));
@@ -40,6 +50,28 @@ export async function ensureTask(raw: unknown, call: BdCall) {
   return { issue, reused: false };
 }
 
+/** Called under the one configured seeps-beads behavior lock. Includes closed work. */
+export async function ensureTask(raw: unknown, call: BdCall) {
+  return await ensureValidatedTask(TaskSchema.parse(raw), call);
+}
+
+/** Local repo variant: ensures one idempotent Bead inside a local repo's .beads/ database. */
+export async function ensureLocalTask(raw: unknown, call: BdCall) {
+  return await ensureValidatedTask(LocalEnsureSchema.parse(raw), call);
+}
+
+function toIssueResource(issue: z.infer<typeof RawIssue>) {
+  return {
+    id: issue.id, title: issue.title, description: issue.description ?? null,
+    status: issue.status, priority: issue.priority, issueType: issue.issue_type,
+    owner: issue.owner ?? null, createdAt: issue.created_at,
+    createdBy: issue.created_by ?? null, updatedAt: issue.updated_at,
+    dependencyCount: issue.dependency_count ?? 0, dependentCount: issue.dependent_count ?? 0,
+    commentCount: issue.comment_count ?? 0,
+    labels: issue.labels ?? [], truncated: false,
+  };
+}
+
 export const extension = {
   type: "@maphew/bd",
   methods: [{
@@ -52,16 +84,39 @@ export const extension = {
         logger: { info: (message: string, props: Record<string, unknown>) => void };
       }) => {
         const { issue, reused } = await ensureTask(raw, (args) => bdJson(context.globalArgs, args));
-        const handle = await context.writeResource("issue", `issue-${issue.id}`, {
-          id: issue.id, title: issue.title, description: issue.description ?? null,
-          status: issue.status, priority: issue.priority, issueType: issue.issue_type,
-          owner: issue.owner ?? null, createdAt: issue.created_at,
-          createdBy: issue.created_by ?? null, updatedAt: issue.updated_at,
-          dependencyCount: issue.dependency_count ?? 0, dependentCount: issue.dependent_count ?? 0,
-          commentCount: issue.comment_count ?? 0,
-          labels: issue.labels ?? [], truncated: false,
+        const handle = await context.writeResource("issue", `issue-${issue.id}`, toIssueResource(issue));
+        context.logger.info(reused ? "The bog remembers: {id}" : "Planted Bead {id}", { id: issue.id, reused });
+        return { dataHandles: [handle] };
+      },
+    },
+    ensureLocalCompost: {
+      description: "Ensure one idempotent compost task in a local repository's .beads/ database",
+      arguments: LocalEnsureSchema,
+      execute: async (raw: unknown, context: {
+        globalArgs: Config;
+        writeResource: (spec: string, name: string, data: Record<string, unknown>) => Promise<{ name: string }>;
+        logger: { info: (message: string, props: Record<string, unknown>) => void };
+      }) => {
+        const args = LocalEnsureSchema.parse(raw);
+        let hasBeads = false;
+        try {
+          hasBeads = (await Deno.stat(join(args.repoPath, ".beads"))).isDirectory;
+        } catch {
+          hasBeads = false;
+        }
+        if (!hasBeads) {
+          throw new Error(
+            `Target repository does not have Beads initialized (.beads/ not found in ${args.repoPath}). Run 'bd init' first.`,
+          );
+        }
+        const localConfig: Config = { bdCommand: context.globalArgs.bdCommand, bdDir: args.repoPath };
+        const { issue, reused } = await ensureLocalTask(args, (bdArgs) => bdJson(localConfig, bdArgs));
+        const handle = await context.writeResource("issue", `issue-${issue.id}`, toIssueResource(issue));
+        context.logger.info(reused ? "The bog remembers: {id}" : "Planted Bead {id}", {
+          id: issue.id,
+          reused,
+          repoPath: args.repoPath,
         });
-        context.logger.info(reused ? "The bog remembers: {id}" : "Planted Bead {id}", { id: issue.id });
         return { dataHandles: [handle] };
       },
     },
