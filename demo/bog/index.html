@@ -6,13 +6,54 @@
   <title>Seeps Boggin · Cue rehearsal</title>
   <style>
     :root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; }
-    body { margin: 0 auto; max-width: 40rem; padding: 1.5rem; background: #13221d; color: #f2f0dc; }
+    body { margin: 0 auto; max-width: 58rem; padding: 1.5rem; background: #13221d; color: #f2f0dc; }
     h1, h2, p { margin-block: .5rem; }
     section { margin-block: 1.25rem; padding: 1rem; border: 1px solid #738478; border-radius: .75rem; }
-    button, select { font: inherit; padding: .35rem .6rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
-    audio { display: block; max-width: 100%; }
-    #caption { min-height: 3em; }
+    button, select, input[type="search"], input[type="text"], textarea { font: inherit; padding: .35rem .6rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; align-items: center; }
+    .field { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .5rem; }
+    .field.stack { flex-direction: column; align-items: stretch; gap: .25rem; }
+    .field.stack input[type="text"] { width: 100%; box-sizing: border-box; }
+    .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .5rem; }
+    .chips button { font-size: .85rem; padding: .2rem .5rem; }
+    .volume-mix { display: grid; grid-template-columns: max-content minmax(8rem, 14rem) 3.5ch; gap: .35rem .75rem; align-items: center; margin-top: .6rem; font-size: .9rem; }
+    .volume-mix input[type="range"] { width: 100%; accent-color: #b8d89a; }
+    .volume-mix output { color: #b7c4b9; font-variant-numeric: tabular-nums; text-align: right; }
+    .muted { color: #b7c4b9; font-size: .9rem; }
+    .result-card { margin-top: .75rem; padding: .85rem; border: 1px solid #8ea885; border-radius: .5rem; background: #0e1a16; }
+    .result-card h3 { margin: 0 0 .5rem; color: #e7d59f; font-size: 1.05rem; }
+    .meta { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; margin: .5rem 0; font-size: .9rem; }
+    .meta dt { color: #b7c4b9; }
+    .meta dd { margin: 0; word-break: break-word; }
+    .task-desc { white-space: pre-wrap; font: .85rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: #09120f; padding: .6rem; border-radius: .4rem; overflow-x: auto; }
+    details.community { margin-block: .75rem; padding: .6rem .75rem; border: 1px dashed #738478; border-radius: .5rem; }
+    .matrix-wrap { overflow-x: auto; margin-block: .75rem; }
+    .voice-matrix { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .voice-matrix th, .voice-matrix td { border-bottom: 1px solid #2b4238; padding: .55rem .45rem; vertical-align: middle; }
+    .voice-matrix thead th { text-align: center; vertical-align: top; border-bottom: 1px solid #738478; }
+    .voice-matrix thead th.line-col { text-align: left; min-width: 17rem; }
+    .voice-col { min-width: 5.2rem; }
+    .voice-col-name { display: block; font-weight: 600; color: #f2f0dc; line-height: 1.25; }
+    .voice-col-tag { display: block; font-size: .75rem; font-weight: 400; color: #b7c4b9; margin-top: .15rem; }
+    .sample-link { margin-top: .3rem; font-size: .75rem; padding: .12rem .4rem; border: 1px solid #738478; border-radius: .35rem; background: #0e1a16; color: #d6e0d7; cursor: pointer; }
+    .sample-link:hover { border-color: #b8d89a; color: #f2f0dc; }
+    .line-label { display: block; font-weight: 600; margin-bottom: .25rem; font-size: .9rem; color: #e7d59f; }
+    .line-input { width: 100%; box-sizing: border-box; resize: vertical; min-height: 2.8rem; font-size: .88rem; line-height: 1.35; background: #09120f; color: #f2f0dc; border: 1px solid #486055; border-radius: .35rem; padding: .3rem .45rem; }
+    .line-input:focus { outline: 1px solid #b8d89a; border-color: #b8d89a; }
+    .line-meta { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .2rem; font-size: .78rem; color: #b7c4b9; }
+    .line-reset { font-size: .75rem; padding: .1rem .4rem; border: 1px solid #738478; border-radius: .3rem; background: transparent; color: #e7d59f; cursor: pointer; }
+    .cell { text-align: center; }
+    .cell-btn { min-width: 3.4rem; padding: .35rem .55rem; border-radius: .4rem; border: 1px solid #738478; cursor: pointer; font-size: .88rem; }
+    .cell-btn[data-kind="play"] { background: #1d392b; border-color: #8ea885; color: #f2f0dc; font-weight: 600; }
+    .cell-btn[data-kind="fetch"] { background: #0e1a16; border-color: #5a7065; color: #c7d4c9; }
+    .cell-btn:hover:not(:disabled) { border-color: #e7d59f; color: #f2f0dc; }
+    .cell-btn[data-active="true"] { border-color: #e7d59f; box-shadow: 0 0 0 1px #e7d59f; color: #e7d59f; }
+    .cell-btn:disabled { opacity: .55; cursor: progress; }
+    .cell-na { color: #5f7167; font-size: .9rem; user-select: none; }
+    .now-playing { margin-top: .75rem; padding: .75rem .9rem; border: 1px solid #486055; border-radius: .5rem; background: #0e1a16; }
+    .now-playing-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+    .now-playing-label { color: #e7d59f; font-weight: 600; }
+    audio { display: block; width: 100%; max-width: 100%; }
     .root { width: 7rem; height: 7rem; color: #b8d89a; display: block; }
     .root path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
     #cue[data-state="reading"] .root path, #cue[data-state="planting"] .root path {
@@ -28,7 +69,7 @@
 </head>
 <body>
   <h1>Seeps Boggin</h1>
-  <p>Local cue rehearsal. The buttons simulate progress; they do not run the agent.</p>
+  <p>Simulate the activity cue below, or point Seeps at a real local Git repository with Beads initialized.</p>
   <section id="cue" data-state="idle" aria-labelledby="activity-title">
     <h2 id="activity-title">Activity cue</h2>
     <svg class="root" viewBox="0 0 100 100" aria-hidden="true">
@@ -42,21 +83,80 @@
       <button type="button" data-action="fail" disabled>Fail</button>
       <button type="button" data-action="cancel" disabled>Cancel</button>
     </div>
-    <label><input type="checkbox" id="ambience"> Enable quiet ambience</label>
+    <label><input type="checkbox" id="ambience" checked> Enable quiet ambience</label>
+    <div class="volume-mix">
+      <label for="ambience-volume">Ambience</label>
+      <input type="range" id="ambience-volume" min="0" max="100" value="60">
+      <output id="ambience-volume-out" for="ambience-volume">60%</output>
+      <label for="seeps-volume">Seeps (voice)</label>
+      <input type="range" id="seeps-volume" min="0" max="100" value="85">
+      <output id="seeps-volume-out" for="seeps-volume">85%</output>
+    </div>
     <p id="sound-status" role="status"></p>
+  </section>
+  <section id="local-runner" aria-labelledby="local-title">
+    <h2 id="local-title">Run on a local repo</h2>
+    <p class="muted">Runs the real <code>seeps-local</code> Swamp workflow on a local Git repo with Beads (<code>.beads/</code>) initialized. Reads your repo read-only, records evidence in Swamp, and plants at most one idempotent Bead.</p>
+    <p id="local-prereqs" class="muted" role="status">Checking local git, bd, and Swamp session...</p>
+    <form id="local-form">
+      <div class="field stack">
+        <label for="repo-path">Local repository path</label>
+        <input type="text" id="repo-path" name="repoPath" placeholder="A:\dev\my-side-project or /path/to/your-repo" autocomplete="off">
+      </div>
+      <div class="field stack">
+        <label for="local-prompt">Prompt</label>
+        <input type="text" id="local-prompt" name="prompt" value="Compost this repo. Grow something we can breakfast on in the morning.">
+      </div>
+      <div class="controls">
+        <button type="submit" id="local-run-btn">Compost repo</button>
+        <button type="button" id="local-cancel-btn" disabled>Cancel run</button>
+        <button type="button" id="local-replay-btn" hidden>Run again (test replay)</button>
+      </div>
+    </form>
+    <p id="local-status" role="status"></p>
+    <div id="local-result" class="result-card" hidden>
+      <h3 id="local-outcome"></h3>
+      <dl class="meta" id="local-meta"></dl>
+      <p id="local-rationale"></p>
+      <p><strong id="local-task-title"></strong></p>
+      <p id="local-question" class="muted" hidden></p>
+      <details>
+        <summary>Planted Bead description</summary>
+        <pre id="local-task-desc" class="task-desc"></pre>
+      </details>
+    </div>
   </section>
   <section aria-labelledby="voice-title">
     <h2 id="voice-title">Voice auditions</h2>
-    <label for="clip">Clip</label>
-    <select id="clip">
-      <option value="david-prompt">David · Breakfast prompt</option>
-      <option value="zira-prompt">Zira · Breakfast prompt</option>
-      <option value="david-reply">David · The bog remembers</option>
-      <option value="zira-reply">Zira · The bog remembers</option>
-    </select>
-    <p id="caption">Compost this repo. Grow something we can breakfast on in the morning.</p>
-    <audio id="voice" controls preload="none" aria-label="Selected voice audition"></audio>
-    <p id="voice-status" role="status">Generated locally by the audition script.</p>
+    <p class="muted">Compare voices across editable lines (max 140 chars). <strong>▶</strong> plays a cached clip immediately; <strong>Fetch</strong> synthesizes and caches via ElevenLabs. Editing a line caches separately without overwriting defaults.</p>
+    <div class="matrix-wrap">
+      <table class="voice-matrix" id="voice-matrix" aria-label="Voice by line audition matrix">
+        <thead id="voice-matrix-head"></thead>
+        <tbody id="voice-matrix-body"></tbody>
+      </table>
+    </div>
+    <div class="now-playing">
+      <div class="now-playing-head">
+        <span id="now-playing-label" class="now-playing-label">Select a cell above to play or fetch a sample</span>
+        <button type="button" id="refresh-btn" hidden>Fresh take</button>
+      </div>
+      <audio id="voice" controls preload="none" aria-label="Selected voice audition"></audio>
+      <p id="voice-status" class="muted" role="status"></p>
+    </div>
+    <details id="community-panel" class="community" hidden>
+      <summary>ElevenLabs Community Library (enabled via .env)</summary>
+      <p class="muted">Search offbeat character voices from the ElevenLabs Voice Library and add one to the matrix.</p>
+      <div class="controls">
+        <input type="search" id="community-query" placeholder="gravelly, weathered, Grandpa Georg..." aria-label="Search community voices">
+        <button type="button" id="community-search">Search</button>
+      </div>
+      <div class="chips" id="community-chips"></div>
+      <div class="field" id="community-results" hidden>
+        <label for="community-pick">Matrix column</label>
+        <select id="community-pick"></select>
+      </div>
+      <p id="community-status" class="muted" role="status"></p>
+    </details>
   </section>
 </body>
 </html>

@@ -16,27 +16,56 @@ The demo, **Breakfast from the Bog**, runs on a Sprite. A Sprites Connector prov
   
   
 
-## Try local
+## Try local simulated
 
-The browser rehearsal simulates activity and does not contact the agent or require an account. With Python 3 installed, run from the repository root:
-
-```bash
-python -m http.server 8076 --bind 127.0.0.1 --directory demo/bog
-```
-
-Open <http://127.0.0.1:8076/> and try **Start → Plant → Complete**. Ambience is opt-in. Voice clips are optional and generated locally on Windows using `scripts/New-BogAuditions.ps1`; see the [rehearsal notes](plans/Breakfast-from-the-bog.md#rehearse-locally).
-
-With Node.js installed, check the cue's state and audio lifecycle:
+The browser rehearsal simulates activity and does not contact the agent or require an account. Run from repository root:
 
 ```bash
-node --test demo/bog/cue.test.mjs
+run.ps1
 ```
+
+It will open <http://127.0.0.1:8076/> and try **Start → Plant → Complete**. Ambience is opt-in and voice clips are optional.
+
+## Try local with your repo
+
+Run the real `seeps-local` Swamp workflow against any local Git repository you own that has Beads initialized (`.beads/`). Seeps reads your repository read-only (no LLM key required), picks one deterministic loose end (README stubs, uncommitted changes, stashes, unmerged branches, or `FIXME`/`TODO` markers), records evidence in Swamp, and plants at most one idempotent Bead in your target repo. It never edits files, commits, pushes, or publishes.
+
+**Prerequisites:** `git`, Node.js, Beads (`bd`), and the Swamp CLI signed in (`swamp auth login`). If your target repository does not use Beads yet, run `bd init` inside it first; Seeps refuses to write without `.beads/`.
+
+### From the CLI
+
+From this repository root:
+
+```bash
+node scripts/seeps-local.mjs /path/to/your-repo
+```
+
+Run the same command a second time to test replay: Swamp records a new workflow run ID while Beads reuses the exact same task (`The bog remembers`).
+
+Inspect the recorded evidence and planted task:
+
+```bash
+swamp workflow history get seeps-local --json
+cd /path/to/your-repo && bd list --label seeps
+```
+
+To test the bounded publication-scope timeout path (records `questionOutcome: timed-out` and `skippedAction`, while still ensuring the independent local task):
+
+```bash
+node scripts/seeps-local.mjs /path/to/your-repo --prompt "Compost this repo and prepare public material" --question-timeout 3
+```
+
+### From the browser UI
+
+Start the local server (`.\run.ps1` on Windows, or `node demo/bog/server.mjs --port 8076 --open`), open <http://127.0.0.1:8076/>, enter your local repository path under **Run on a local repo**, and click **Compost repo**. The root spiral, stage labels, and optional bog ambience react to the live Swamp + Beads run, and **Run again (test replay)** proves idempotent reuse.
+
+
 
 ## Voice configuration
 
-Copy [`.env.example`](.env.example) to `.env` at the repository root and set `ELEVENLABS_VOICE_ID` to your chosen ElevenLabs voice. Keep `.env` local and untracked. The selected voice ID belongs there, rather than in documentation or source.
+Copy [`.env.example`](.env.example) to `.env` at the repository root and optionally set `ELEVENLABS_API_KEY` (enables live ElevenLabs premade auditions and Community Voice Library search in the local rehearsal) and `ELEVENLABS_VOICE_ID` (your chosen voice). Keep `.env` local and untracked. Credentials and selected voice IDs belong there rather than in documentation or source.
 
-This setting records the voice choice for recording work. The current loop and browser rehearsal do not call ElevenLabs or load `.env`; the rehearsal uses locally generated Windows TTS clips. Any future speech integration must explicitly load the setting and keep API credentials out of browser code. Voice playback and ElevenLabs access are not required to run the local cue.
+`demo/bog/server.mjs` (launched by `run.ps1`) reads `.env` on the server side only and never sends `ELEVENLABS_API_KEY` or raw `ELEVENLABS_VOICE_ID` to browser code. Voice playback and ElevenLabs access are not required to run the local cue.
 
 ## Development
 
