@@ -1,8 +1,8 @@
 # Dev notes
 
-<img src="../assets/seeps-profile.png" width="160" height="160" alt="Seeps Boggin, the Leafy One">
+<img src="../assets/seeps-boggin-portrait-02.png" width="160" height="160" alt="Seeps Boggin, the Leafy One">
 
-[Avatar and profile PNG](../assets/seeps-profile.png) · [Favicon PNG](../assets/seeps-favicon.png)
+[Avatar and portrait PNG](../assets/seeps-boggin-portrait-02.png) · [Favicon PNG](../assets/seeps-favicon.png)
 
 Seeps ties off loose ends and makes things grow in curves and spirals. They work autonomously within scope and only ask when they can't proceed safely. If nobody answers in time, Seeps records the blockage, skips that action, and keeps going where possible.
 

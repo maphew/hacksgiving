@@ -5,6 +5,7 @@ import {
   createSwampSoundscape,
   mapBehaviorToLayer,
 } from './soundscape.mjs';
+import { renderSeepsAvatar } from './avatar.mjs';
 
 const params = new URLSearchParams(window.location.search);
 const bgParam = params.get('transparent') === '1' ? 'transparent' : (params.get('bg') || 'bog');
@@ -34,6 +35,8 @@ const activityPill = document.querySelector('#activity-pill');
 const activityLabel = document.querySelector('#activity-label');
 const activityLayers = document.querySelector('#activity-layers');
 const avatarWrap = document.querySelector('#avatar-wrap');
+const avatarCanvas = document.querySelector('#avatar-canvas');
+const avatarPortrait = document.querySelector('#avatar-portrait');
 const audioBadge = document.querySelector('#audio-badge');
 const voiceAudio = document.querySelector('#stage-voice');
 
@@ -399,3 +402,35 @@ window.addEventListener('keydown', event => {
 
 connectStageStream();
 renderActiveLayers();
+
+// Live 30fps+ canvas animation loop for the floating Seeps Boggin avatar
+if (avatarCanvas && avatarPortrait) {
+  const avatarCtx = avatarCanvas.getContext('2d');
+  const startMs = performance.now();
+  let khipuWeight = 0;
+  function tickAvatar(nowMs) {
+    const tSec = (nowMs - startMs) / 1000;
+    const active = soundscape.getActiveLayers();
+    const wantsKhipu = working && (active.includes('leaves') || active.includes('dripping'));
+    khipuWeight += ((wantsKhipu ? 1 : 0) - khipuWeight) * 0.08;
+    const speechAmp = speaking
+      ? Math.max(0.15, Math.min(1, 0.45 + 0.35 * Math.sin(tSec * 14.5) + 0.2 * Math.sin(tSec * 23.1)))
+      : 0;
+    if (avatarPortrait.complete && avatarPortrait.naturalWidth > 0) {
+      renderSeepsAvatar(avatarCtx, {
+        portrait: avatarPortrait,
+        size: avatarCanvas.width,
+        tSec,
+        working,
+        speaking,
+        speechAmp,
+        khipuWeight,
+        khipuScan: 0.5 + 0.42 * Math.sin(tSec * 0.85),
+        selectedBeadIndex: active.includes('growing') ? 1 : -1,
+        layer: active[active.length - 1] || '',
+      });
+    }
+    requestAnimationFrame(tickAvatar);
+  }
+  requestAnimationFrame(tickAvatar);
+}

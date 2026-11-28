@@ -32,7 +32,6 @@ KNOWN_PATHS = {
     "assets/seeps-boggin-portrait-02.jpg",
     "assets/seeps-boggin-portrait-02.png",
     "assets/seeps-favicon.png",
-    "assets/seeps-profile.png",
     "docs/Dev-notes.md",
     "docs/Hacksgiving-quest.md",
     "docs/Public-release-review.md",

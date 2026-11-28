@@ -1,0 +1,10 @@
+type: '@josh/sprites/sprite'
+typeVersion: 2026.09.11.1
+id: 7b4d3e92-8f1a-4c6e-9d2a-5c1e8b3f4a19
+name: seeps-sprout
+version: 1
+tags: {}
+globalArguments:
+  name: seeps-boggin-hacksgiving-sprout
+  token: ${{ vault.get("default", "SPRITES_API_TOKEN") }}
+methods: {}

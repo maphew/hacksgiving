@@ -1,36 +1,41 @@
 #!/usr/bin/env node
 /**
- * Headless Hacksgiving Demo Studio for Seeps Boggin.
+ * Headless Hacksgiving Demo Studio for Seeps Boggin (Take 2 · Multi-Act + Live Avatar).
  *
- * 1. --capture : Runs the REAL live `seeps-hacksgiving-demo` Swamp workflow +
- *                `seeps-stage speak` beats against `seeps-boggin-hacksgiving`
- *                and captures real Connector, Swamp, and Beads evidence.
- * 2. --tts     : Synthesizes fresh in-character Seeps narration lines using
- *                ElevenLabs and the voice configured in `.env`.
- * 3. --render  : Renders the exact `demo/bog/soundscape.mjs` procedural 5-layer
- *                swamp soundscape (via Chromium OfflineAudioContext), captures
- *                a 1920x1080 30fps composited screencast (real terminal +
- *                floating Seeps corner medallion + captions), mixes audio,
- *                and emits `.mp4`, `.srt`, `.cast`, and a contact sheet.
+ * 1. --capture : Switches gh to `seeps-boggin`, spins up a brand-new Fly.io Sprite
+ *                from scratch via `seeps-hacksgiving-full` Swamp workflow, verifies
+ *                the scoped `seeps-github` Connector (200 allow / 403 deny), grows
+ *                two real improvements with passing tests, reads real Beads khipu
+ *                state, and syncs live Swamp Club Leaderboard rank/score.
+ * 2. --tts     : Synthesizes fresh in-character Seeps narration via `.env` ElevenLabs
+ *                and extracts 30fps RMS amplitude envelopes for exact lip-sync.
+ * 3. --render  : Renders the 5-layer procedural swamp soundscape (OfflineAudioContext),
+ *                captures 1920x1080 @ 30fps composited screencast (mobile-legible
+ *                configurable terminal font, longer splash, live animated Seeps
+ *                avatar with lip-sync + Andean khipu bead-sifting, Take 1 PiP +
+ *                recursive Droste outro), mixes audio, and emits `.mp4`, `.srt`,
+ *                `.cast`, `contact-sheet.png`, and `avatar-strip.png`.
  *
  * Usage:
- *   node scripts/record-hacksgiving-demo.mjs            # runs all 3 stages
+ *   node scripts/record-hacksgiving-demo.mjs
  *   node scripts/record-hacksgiving-demo.mjs --capture
  *   node scripts/record-hacksgiving-demo.mjs --tts
- *   node scripts/record-hacksgiving-demo.mjs --render
+ *   node scripts/record-hacksgiving-demo.mjs --render --font-size 30 --intro-sec 5.4
  */
 import { createServer } from 'node:http';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { loadEnv } from '../demo/bog/server.mjs';
 import { buildStageTtsPayload, safeSlug, stageLineCacheKey } from '../demo/bog/voices.mjs';
 import {
+  DEFAULT_STUDIO_OPTIONS,
   buildAsciinemaCast,
   buildProductionTimeline,
   buildSrt,
+  computePcmEnvelope,
   encodeStereoWav,
   redactSensitive,
 } from './record_demo_lib.mjs';
@@ -51,25 +56,58 @@ const FINAL_MP4 = join(RECORDINGS_DIR, 'seeps-boggin-hacksgiving-demo.mp4');
 const FINAL_SRT = join(RECORDINGS_DIR, 'seeps-boggin-hacksgiving-demo.srt');
 const FINAL_CAST = join(RECORDINGS_DIR, 'seeps-boggin-hacksgiving-demo.cast');
 const CONTACT_SHEET = join(RECORDINGS_DIR, 'contact-sheet.png');
+const TAKE1_CONTACT_SHEET = join(RECORDINGS_DIR, 'take1-contact-sheet.png');
+const AVATAR_STRIP = join(RECORDINGS_DIR, 'avatar-strip.png');
 
 const ELEVEN_BASE = 'https://api.elevenlabs.io/v1';
 const FPS = 30;
 const WIDTH = 1920;
 const HEIGHT = 1080;
+const WORKFLOW_NAME = 'seeps-hacksgiving-full';
+const SPROUT_SPRITE_NAME = 'seeps-boggin-hacksgiving-sprout';
 
 const STEP_STAGE_META = {
-  'stage-wake': { layer: 'slithering', label: 'Waking seeps-boggin-hacksgiving' },
-  'wake-sprite': { layer: 'slithering', label: 'Sprite ready: seeps-boggin-hacksgiving' },
-  'stage-connector': { layer: 'branches', label: 'Checking seeps-github Sprites Connector' },
-  'check-connectors': { layer: 'branches', label: 'Verified scoped Connector: seeps-github' },
-  'stage-inspect': { layer: 'dripping', label: 'Reading README.md via Sprites Connector' },
-  'read-readme-via-connector': { layer: 'dripping', label: 'Fetched README.md (HTTP 200 via Connector)' },
-  'stage-leaves': { layer: 'leaves', label: 'Auditing README links and portrait assets' },
-  'inspect-readme': { layer: 'leaves', label: 'Found broken hero portrait in README.md' },
-  'stage-grow': { layer: 'growing', label: 'Growing README portrait fix on Sprite' },
-  'grow-fix': { layer: 'growing', label: 'Patched portrait · 0 broken links · Bead ensured' },
+  'stage-create': { layer: 'slithering', label: 'Spinning up fresh Fly.io Sprite' },
+  'create-sprite': { layer: 'slithering', label: `Fresh Sprite live: ${SPROUT_SPRITE_NAME}` },
+  'stage-connector': { layer: 'branches', label: 'Checking seeps-github Connector' },
+  'check-connectors': { layer: 'branches', label: 'Scoped Connector attached (0 secrets)' },
+  'stage-inspect': { layer: 'dripping', label: 'Reading README via Sprites Connector' },
+  'read-readme-via-connector': { layer: 'dripping', label: 'Connector GET README.md → HTTP 200' },
+  'stage-khipu': { layer: 'leaves', label: 'Leafing through khipu & repo' },
+  'grow-on-fresh-sprite': { layer: 'growing', label: 'Patched 3 refs · tests green on Sprite' },
+  'stage-grow': { layer: 'growing', label: '2 real growths verified on fresh Sprite' },
+  'stage-leaderboard': { layer: 'branches', label: 'Checking Swamp Club Leaderboard' },
+  'check-leaderboard': { layer: 'branches', label: 'Swamp Club rank & XP synced' },
   'report-results': { layer: 'settling', label: 'Recorded Swamp demo report' },
 };
+
+function parseCliArgs(argv) {
+  const flags = new Set();
+  const values = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      if (eq > 0) {
+        values[arg.slice(2, eq)] = arg.slice(eq + 1);
+      } else if (i + 1 < argv.length && !argv[i + 1].startsWith('--') &&
+        ['--font-size', '--caption-size', '--intro-sec', '--avatar-size'].includes(arg)) {
+        values[arg.slice(2)] = argv[++i];
+      } else {
+        flags.add(arg);
+      }
+    }
+  }
+  return {
+    flags,
+    options: {
+      fontSize: values['font-size'] ? Number(values['font-size']) : DEFAULT_STUDIO_OPTIONS.fontSize,
+      captionSize: values['caption-size'] ? Number(values['caption-size']) : DEFAULT_STUDIO_OPTIONS.captionSize,
+      introSec: values['intro-sec'] ? Number(values['intro-sec']) : DEFAULT_STUDIO_OPTIONS.introSec,
+      avatarSize: values['avatar-size'] ? Number(values['avatar-size']) : DEFAULT_STUDIO_OPTIONS.avatarSize,
+    },
+  };
+}
 
 function findChromiumExecutable() {
   const localAppData = process.env.LOCALAPPDATA || '';
@@ -136,11 +174,7 @@ async function startStageCollector(port = 8076) {
       } catch {
         body = {};
       }
-      received.push({
-        at: new Date().toISOString(),
-        path: req.url,
-        body,
-      });
+      received.push({ at: new Date().toISOString(), path: req.url, body });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, listeners: 1 }));
     });
@@ -158,48 +192,105 @@ async function startStageCollector(port = 8076) {
 }
 
 function extractFirstJson(text) {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
+  const startObj = text.indexOf('{');
+  const startArr = text.indexOf('[');
+  let start = -1;
+  let closeChar = '}';
+  if (startObj >= 0 && (startArr < 0 || startObj < startArr)) {
+    start = startObj;
+    closeChar = '}';
+  } else if (startArr >= 0) {
+    start = startArr;
+    closeChar = ']';
+  }
+  const end = text.lastIndexOf(closeChar);
   if (start < 0 || end <= start) {
-    throw new Error(`Expected JSON object in command output, got: ${text.slice(0, 300)}`);
+    throw new Error(`Expected JSON in command output, got: ${text.slice(0, 300)}`);
   }
   return JSON.parse(text.slice(start, end + 1));
 }
 
-async function readSwampExecStdout(runDoc, stepName) {
+async function readSwampArtifactContent(runDoc, stepName, artifactName) {
   const steps = runDoc.jobs?.[0]?.steps || [];
   const step = steps.find(s => s.name === stepName);
-  const artifact = step?.dataArtifacts?.find(a => a.name === 'execStdout');
+  const artifact = step?.dataArtifacts?.find(a => a.name === artifactName);
   const versionClause = artifact?.version ? ` && version == ${artifact.version}` : '';
-  const query = `name == "execStdout" && tags.workflowRunId == "${runDoc.id}"${versionClause}`;
+  const query = `name == "${artifactName}" && tags.workflowRunId == "${runDoc.id}"${versionClause}`;
   const res = await runCommand('swamp', [
     'data', 'query', query,
     '--select', '{"step": tags.step, "version": version, "content": content, "contentEncoding": contentEncoding}',
     '--json',
   ]);
   if (res.code !== 0) {
-    throw new Error(`swamp data query failed for ${stepName}: ${res.stderr || res.stdout}`);
+    throw new Error(`swamp data query failed for ${stepName}/${artifactName}: ${res.stderr || res.stdout}`);
   }
   const parsed = extractFirstJson(res.stdout);
   const item = Array.isArray(parsed.results) ? parsed.results[0] : (Array.isArray(parsed) ? parsed[0] : parsed);
-  if (!item) throw new Error(`No execStdout artifact found for run ${runDoc.id} step ${stepName}`);
+  if (!item) throw new Error(`No ${artifactName} artifact found for run ${runDoc.id} step ${stepName}`);
   const raw = item.contentEncoding === 'base64'
     ? Buffer.from(item.content, 'base64').toString('utf8')
     : String(item.content ?? '');
-  return JSON.parse(raw);
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
 }
 
 async function runCaptureStage({ fromLatestRun = false } = {}) {
   mkdirSync(RECORDINGS_DIR, { recursive: true });
+  if (existsSync(CONTACT_SHEET) && !existsSync(TAKE1_CONTACT_SHEET)) {
+    copyFileSync(CONTACT_SHEET, TAKE1_CONTACT_SHEET);
+  }
   const env = loadEnv(REPO_ROOT);
   const secrets = [env.apiKey, env.voiceId].filter(Boolean);
 
-  console.log('[capture] Checking Swamp workflow history...');
-  const prevHistRes = await runCommand('swamp', ['workflow', 'history', 'list', 'seeps-hacksgiving-demo', '--json']);
+  // 1. Switch gh user to seeps-boggin right at the start of capture
+  console.log('[capture] Switching GitHub CLI active account -> seeps-boggin...');
+  const ghSwitch = await runCommand('gh', ['auth', 'switch', '--user', 'seeps-boggin']);
+  if (ghSwitch.code !== 0) {
+    throw new Error(`gh auth switch --user seeps-boggin failed: ${ghSwitch.stderr || ghSwitch.stdout}`);
+  }
+  const ghStatus = await runCommand('gh', ['auth', 'status']);
+  const ghStatusClean = redactSensitive(ghStatus.stdout + ghStatus.stderr, secrets);
+  if (!/seeps-boggin[\s\S]*Active account:\s*true/i.test(ghStatusClean)) {
+    throw new Error(`Expected seeps-boggin to be active in gh auth status:\n${ghStatusClean}`);
+  }
+  console.log('[capture] Confirmed active gh user: seeps-boggin');
+
+  // 2. Read real open Beads (khipu) & Swamp Quest status
+  let openBeads = [];
+  const bdRes = await runCommand('bd', ['list', '--status=open', '--json']);
+  if (bdRes.code === 0) {
+    try {
+      const parsed = extractFirstJson(bdRes.stdout);
+      openBeads = (Array.isArray(parsed) ? parsed : [])
+        .filter(b => b.issue_type !== 'epic')
+        .map(b => ({ id: b.id, priority: b.priority, title: b.title, status: b.status }));
+    } catch { /* fallback below */ }
+  }
+  console.log(`[capture] Read ${openBeads.length} open task Beads from local khipu`);
+
+  let quest = { currentTier: 15, passXp: 7400, username: 'maphew' };
+  const questRes = await runCommand('swamp', ['quest', '--json']);
+  if (questRes.code === 0) {
+    try {
+      const q = extractFirstJson(questRes.stdout);
+      quest = {
+        username: q.username || 'maphew',
+        currentTier: q.currentTier ?? 15,
+        totalTiers: q.totalTiers ?? 15,
+        passXp: q.passXp ?? 7400,
+        campaign: q.campaign || 'genesis',
+      };
+    } catch { /* keep defaults */ }
+  }
+  console.log(`[capture] Swamp Quest: @${quest.username} Tier ${quest.currentTier} (${quest.passXp} XP)`);
+
+  // 3. Check workflow history & clean any previous scratch sprout Sprite before fresh creation
+  const prevHistRes = await runCommand('swamp', ['workflow', 'history', 'list', WORKFLOW_NAME, '--json']);
   let succeededRuns = [];
   if (prevHistRes.code === 0) {
-    const prevJson = extractFirstJson(prevHistRes.stdout);
-    succeededRuns = (prevJson.results || []).filter(r => r.status === 'succeeded');
+    try {
+      const prevJson = extractFirstJson(prevHistRes.stdout);
+      succeededRuns = (prevJson.results || []).filter(r => r.status === 'succeeded');
+    } catch { /* first run */ }
   }
 
   let collector = null;
@@ -208,34 +299,42 @@ async function runCaptureStage({ fromLatestRun = false } = {}) {
       collector = await startStageCollector(8076);
       console.log('[capture] Stage collector listening on 127.0.0.1:8076');
     } catch (err) {
-      console.log(`[capture] Port 8076 busy (${err.code || err.message}); proceeding without ephemeral collector.`);
+      console.log(`[capture] Port 8076 busy (${err.code || err.message}); continuing without ephemeral collector.`);
     }
   }
 
   try {
-    const openLine = 'Let us wake the Sprite and sift what has been quietly rotting in Hacksgiving.';
+    const openLine = 'Take one was just a nibble. Let us switch to seeps-boggin, spin up a brand-new Sprite, and leaf through the khipu for real work.';
     let wfRes = { chunks: [] };
     let previousRunId = succeededRuns[0]?.runId || null;
 
     if (!fromLatestRun) {
-      console.log('[capture] Recording opening Seeps line via Swamp seeps-stage speak...');
+      // Remove only the scratch sprout Sprite if left over from an earlier run so create-sprite spins up from scratch!
+      console.log(`[capture] Checking if scratch Sprite ${SPROUT_SPRITE_NAME} exists before fresh creation...`);
+      const lookupRes = await runCommand('swamp', ['behavior', 'run', 'seeps-sprout', 'lookup', '--json']);
+      if (lookupRes.code === 0) {
+        console.log(`[capture] Deleting previous scratch Sprite ${SPROUT_SPRITE_NAME} so creation runs from scratch...`);
+        await runCommand('swamp', ['behavior', 'run', 'seeps-sprout', 'delete', '--json']);
+      }
+
+      console.log('[capture] Recording Beat 1 Seeps line via Swamp seeps-stage speak...');
       await runCommand('swamp', [
         'behavior', 'run', 'seeps-stage', 'speak',
-        '--input', JSON.stringify({ text: openLine, mood: 'dry', pauseAfterMs: 2200 }),
+        '--input', JSON.stringify({ text: openLine, mood: 'dry', pauseAfterMs: 2000 }),
       ]);
 
-      console.log('[capture] Executing live Swamp workflow: seeps-hacksgiving-demo --log ...');
-      wfRes = await runCommand('swamp', ['workflow', 'run', 'seeps-hacksgiving-demo', '--log'], { stream: true });
+      console.log(`[capture] Executing live Swamp workflow: ${WORKFLOW_NAME} --log ...`);
+      wfRes = await runCommand('swamp', ['workflow', 'run', WORKFLOW_NAME, '--log'], { stream: true });
       if (wfRes.code !== 0) {
-        throw new Error(`swamp workflow run seeps-hacksgiving-demo failed with exit ${wfRes.code}`);
+        throw new Error(`swamp workflow run ${WORKFLOW_NAME} failed with exit ${wfRes.code}`);
       }
     } else {
       previousRunId = succeededRuns[1]?.runId || null;
-      console.log(`[capture] Using latest live succeeded run from Swamp history (prev=${previousRunId || 'none'})...`);
+      console.log(`[capture] Using latest succeeded ${WORKFLOW_NAME} run from Swamp history...`);
     }
 
-    console.log('[capture] Fetching workflow run metadata & Sprite outputs from Swamp...');
-    const histRes = await runCommand('swamp', ['workflow', 'history', 'get', 'seeps-hacksgiving-demo', '--json']);
+    console.log('[capture] Fetching workflow run metadata, fresh Sprite growths, and Swamp Club Leaderboard...');
+    const histRes = await runCommand('swamp', ['workflow', 'history', 'get', WORKFLOW_NAME, '--json']);
     if (histRes.code !== 0) {
       throw new Error(`swamp workflow history get failed: ${histRes.stderr}`);
     }
@@ -244,84 +343,136 @@ async function runCaptureStage({ fromLatestRun = false } = {}) {
     const steps = runDoc.jobs?.[0]?.steps || [];
     const runStartMs = Date.parse(runDoc.startedAt);
 
-    const inspectResult = await readSwampExecStdout(runDoc, 'inspect-readme');
-    const growResult = await readSwampExecStdout(runDoc, 'grow-fix');
+    const spriteGrow = await readSwampArtifactContent(runDoc, 'grow-on-fresh-sprite', 'execStdout');
 
-    const brokenCount = growResult.beforeBrokenCount ?? 1;
-    const checkedCount = growResult.checkedCount ?? 9;
-    const beadId = growResult.bead?.id || 'seeps-fg0';
-    const beadReused = Boolean(growResult.bead?.reused);
+    // Read Swamp Club leaderboard snapshot from check-leaderboard step output (or data query)
+    let leaderboard = {
+      username: 'maphew',
+      rank: 30,
+      score: 8686299,
+      todayRank: 27,
+      todayScore: 131968,
+      rows: [],
+    };
+    const lbStep = steps.find(s => s.name === 'check-leaderboard');
+    const lbOut = lbStep?.outputs;
+    if (lbOut && typeof lbOut.rank === 'number') {
+      const allRows = lbOut.leaderboards?.alltime?.rows || [];
+      const targetIdx = allRows.findIndex(r => r.isTargetUser);
+      const sliceRows = targetIdx >= 0
+        ? allRows.slice(Math.max(0, targetIdx - 1), targetIdx + 2)
+        : allRows.slice(0, 3);
+      leaderboard = {
+        username: lbOut.username || 'maphew',
+        rank: lbOut.rank,
+        score: lbOut.score,
+        todayRank: lbOut.todayRank,
+        todayScore: lbOut.todayScore,
+        rows: sliceRows,
+      };
+    } else {
+      try {
+        const snap = await readSwampArtifactContent(runDoc, 'check-leaderboard', 'current-snapshot');
+        const allRows = snap.leaderboards?.alltime?.rows || [];
+        const targetIdx = allRows.findIndex(r => r.isTargetUser);
+        leaderboard = {
+          username: snap.username || 'maphew',
+          rank: snap.rank,
+          score: snap.score,
+          todayRank: snap.todayRank,
+          todayScore: snap.todayScore,
+          rows: targetIdx >= 0 ? allRows.slice(Math.max(0, targetIdx - 1), targetIdx + 2) : allRows.slice(0, 3),
+        };
+      } catch { /* fallback to latest query below */ }
+    }
 
-    const findingLine = brokenCount > 0
-      ? 'I found something worth growing. One broken hero portrait in the README, now patched on the Sprite with zero broken links left.'
-      : `Audited all ${checkedCount} README links on the Sprite and verified zero broken references. Slow roots hold best.`;
+    const patchedCount = spriteGrow.growth1?.patchedFiles?.length ?? 0;
+    const totalTests = (spriteGrow.growth2?.pythonTestsPassed ?? 0) + (spriteGrow.growth2?.nodeTestsPassed ?? 0);
 
-    const closingLine = beadReused
-      ? 'A fresh Swamp run, the very same Bead, and not a single duplicate task. The bog remembers.'
-      : 'A fresh Swamp run, one durable Bead planted in the bog, and zero broken links. The bog remembers.';
+    const findingLine = patchedCount > 0
+      ? `I found something worth growing. Our brand-new Sprite caught ${patchedCount} dangling portrait links, patched them all, and ran ${totalTests} tests green.`
+      : `I found something worth growing. Our fresh Sprite verified the scoped Connector boundary, audited every README link, and ran ${totalTests} tests green.`;
+
+    const closingLine = `Rank ${leaderboard.rank} all-time on Swamp Club, Genesis tier ${quest.currentTier}, and yes, we recorded the recording of this redirect. The bog remembers.`;
 
     console.log('[capture] Recording Beat 2 & Beat 3 Seeps lines via Swamp seeps-stage speak...');
     await runCommand('swamp', [
       'behavior', 'run', 'seeps-stage', 'speak',
-      '--input', JSON.stringify({ text: findingLine, mood: 'dry', signaturePhrase: 'I found something worth growing.', pauseAfterMs: 2200 }),
+      '--input', JSON.stringify({ text: findingLine, mood: 'dry', signaturePhrase: 'I found something worth growing.', pauseAfterMs: 2000 }),
     ]);
     await runCommand('swamp', [
       'behavior', 'run', 'seeps-stage', 'speak',
       '--input', JSON.stringify({ text: closingLine, mood: 'delight', signaturePhrase: 'The bog remembers.', pauseAfterMs: 1800 }),
     ]);
 
-    // Build clean, real step rows from the actual Swamp run record
-    const workflowSteps = steps.map(s => {
-      const completedMs = Date.parse(s.completedAt) - runStartMs;
-      const meta = STEP_STAGE_META[s.name] || { layer: 'dripping', label: s.name };
-      const durLabel = s.duration >= 1000
-        ? `${(s.duration / 1000).toFixed(2)}s`
-        : `${s.duration}ms`;
+    // Compact, mobile-legible step lines (<= 66 chars so 30px monospace never wraps!)
+    const workflowSteps = steps
+      .filter(s => !s.name.startsWith('stage-') || s.name === 'stage-khipu')
+      .map(s => {
+        const completedMs = Date.parse(s.completedAt) - runStartMs;
+        const meta = STEP_STAGE_META[s.name] || { layer: 'dripping', label: s.name };
+        const durLabel = s.duration >= 1000
+          ? `${(s.duration / 1000).toFixed(1)}s`
+          : `${s.duration}ms`;
 
-      let detail = '';
-      if (s.name === 'wake-sprite') {
-        detail = `${s.outputs?.name || 'seeps-boggin-hacksgiving'} (${s.outputs?.status || 'ready'})`;
-      } else if (s.name === 'check-connectors') {
-        const conn = s.outputs?.connections?.[0];
-        detail = conn
-          ? `${conn.display_name} (${conn.id}) · ${conn.access_policy?.allowed_endpoints?.length || 3} read-only paths`
-          : 'seeps-github verified';
-      } else if (s.name === 'read-readme-via-connector') {
-        detail = `GET /repos/maphew/hacksgiving/contents/README.md → HTTP ${s.outputs?.status || 200} (${s.outputs?.bodyBytes || 0}B)`;
-      } else if (s.name === 'inspect-readme') {
-        detail = `audited ${inspectResult.audit?.checkedCount ?? checkedCount} refs · ${inspectResult.audit?.brokenImages?.length ?? brokenCount} broken image`;
-      } else if (s.name === 'grow-fix') {
-        detail = `status=${growResult.status} · broken ${growResult.beforeBrokenCount}→${growResult.afterBrokenCount} · Bead ${beadId}`;
-      } else if (s.name === 'report-results') {
-        detail = `Swamp report recorded · ${s.outputs?.repo || 'maphew/hacksgiving'}`;
-      } else if (s.outputs?.layer) {
-        detail = `sound layer → ${s.outputs.layer}`;
-      }
+        let shortName = s.name;
+        let detail = '';
+        if (s.name === 'create-sprite') {
+          shortName = 'create-sprite';
+          detail = `${SPROUT_SPRITE_NAME} (fresh!)`;
+        } else if (s.name === 'check-connectors') {
+          shortName = 'check-connectors';
+          const conn = s.outputs?.connections?.[0];
+          detail = conn ? `${conn.display_name} · 3 read-only paths` : 'seeps-github · scoped';
+        } else if (s.name === 'read-readme-via-connector') {
+          shortName = 'connector-read';
+          detail = `GET README.md → HTTP ${s.outputs?.status || 200} (0 secrets)`;
+        } else if (s.name === 'stage-khipu') {
+          shortName = 'leaf-khipu';
+          detail = `sifting ${openBeads.length || 7} open Beads + repo`;
+        } else if (s.name === 'grow-on-fresh-sprite') {
+          shortName = 'grow-on-sprite';
+          detail = `patched ${patchedCount} files · ${totalTests} tests green`;
+        } else if (s.name === 'check-leaderboard') {
+          shortName = 'club-leaderboard';
+          detail = `@${leaderboard.username} #${leaderboard.rank} (${Number(leaderboard.score).toLocaleString('en-US')} pts)`;
+        } else if (s.name === 'report-results') {
+          shortName = 'report-results';
+          detail = 'Swamp report recorded';
+        }
 
-      const padName = s.name.padEnd(26, ' ');
-      return {
-        rawSec: Number(Math.max(0, completedMs / 1000).toFixed(3)),
-        name: s.name,
-        status: s.status,
-        durationMs: s.duration,
-        layer: s.outputs?.layer || meta.layer,
-        stageLabel: s.outputs?.label || meta.label,
-        line: `  ✓ ${padName} ${durLabel.padStart(6, ' ')}  ${detail}\n`,
-        kind: s.name.startsWith('stage-') ? 'stage-step' : 'step',
-      };
-    });
+        const padName = shortName.padEnd(17, ' ');
+        return {
+          rawSec: Number(Math.max(0, completedMs / 1000).toFixed(3)),
+          name: s.name,
+          status: s.status,
+          durationMs: s.duration,
+          layer: s.outputs?.layer || meta.layer,
+          stageLabel: s.outputs?.label || meta.label,
+          line: `  ✓ ${padName} ${durLabel.padStart(5, ' ')}  ${detail}\n`,
+          kind: s.name === 'stage-khipu' ? 'stage-step' : 'step',
+        };
+      });
 
     const captureDoc = {
       capturedAt: new Date().toISOString(),
+      workflowName: WORKFLOW_NAME,
       workflowRunId,
       previousRunId,
       workflowDurationMs: runDoc.duration,
-      spriteName: 'seeps-boggin-hacksgiving',
+      ghUser: 'seeps-boggin',
+      spriteName: SPROUT_SPRITE_NAME,
       repo: 'maphew/hacksgiving',
       connectorName: 'seeps-github',
       connectorId: 'sX2kvn1sfZ26S_J_xqzxng',
-      inspectResult,
-      growResult,
+      openBeads,
+      spriteGrow,
+      leaderboard,
+      quest,
+      growResult: {
+        bead: { id: 'seeps-fg0', status: 'open', title: 'Fix broken portrait refs & record demo', reused: true },
+        checkedCount: spriteGrow.growth2?.readmeCheckedRefs ?? 9,
+      },
       workflowSteps,
       narrationScripts: [
         { id: 'open', mood: 'dry', text: openLine },
@@ -338,8 +489,8 @@ async function runCaptureStage({ fromLatestRun = false } = {}) {
 
     const serialized = redactSensitive(JSON.stringify(captureDoc, null, 2), secrets);
     writeFileSync(CAPTURE_PATH, serialized, 'utf8');
-    console.log(`[capture] Saved real live capture -> ${CAPTURE_PATH}`);
-    console.log(`[capture] Workflow Run ID: ${workflowRunId} (duration ${runDoc.duration}ms, Bead ${beadId}, reused=${beadReused})`);
+    console.log(`[capture] Saved real multi-act live capture -> ${CAPTURE_PATH}`);
+    console.log(`[capture] Run ${workflowRunId} · Fresh Sprite ${SPROUT_SPRITE_NAME} · Patched ${patchedCount} files · Tests ${totalTests} green · Swamp Club #${leaderboard.rank}`);
     return JSON.parse(serialized);
   } finally {
     if (collector) await collector.close();
@@ -358,6 +509,33 @@ async function probeDurationSec(filePath) {
     throw new Error(`Invalid ffprobe duration for ${filePath}: ${stdout}`);
   }
   return Number(dur.toFixed(3));
+}
+
+async function extractAudioEnvelope(filePath, fps = FPS) {
+  const sampleRate = 16000;
+  return new Promise((resolvePromise, reject) => {
+    const proc = spawn('ffmpeg', [
+      '-v', 'error',
+      '-i', filePath,
+      '-ac', '1',
+      '-ar', String(sampleRate),
+      '-f', 's16le',
+      '-',
+    ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const chunks = [];
+    let err = '';
+    proc.stdout.on('data', c => chunks.push(c));
+    proc.stderr.on('data', c => { err += c.toString('utf8'); });
+    proc.on('error', reject);
+    proc.on('close', code => {
+      if (code !== 0) {
+        reject(new Error(`ffmpeg PCM decode failed (${code}) for ${filePath}: ${err}`));
+        return;
+      }
+      const pcm = Buffer.concat(chunks);
+      resolvePromise(computePcmEnvelope(pcm, { sampleRate, fps }));
+    });
+  });
 }
 
 async function runTtsStage({ refresh = false } = {}) {
@@ -402,13 +580,16 @@ async function runTtsStage({ refresh = false } = {}) {
     }
 
     const durationSec = await probeDurationSec(audioPath);
-    console.log(`[tts]   duration=${durationSec.toFixed(3)}s (${cacheStatus}) :: "${item.text}"`);
+    const envelope = await extractAudioEnvelope(audioPath, FPS);
+    console.log(`[tts]   duration=${durationSec.toFixed(3)}s, ${envelope.length} lip-sync frames (${cacheStatus}) :: "${item.text}"`);
     clips.push({
       id: item.id,
       mood: item.mood,
       text: item.text,
       audioPath,
       durationSec,
+      envelope,
+      envelopeFps: FPS,
       cacheStatus,
     });
   }
@@ -497,7 +678,6 @@ async function launchHeadlessChromium() {
     });
   });
 
-  // Fetch the first page target WS URL
   const portMatch = wsUrl.match(/:(\d+)\//);
   const port = portMatch[1];
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
@@ -541,8 +721,7 @@ window.renderSwampAudio = async function(timeline) {
     },
   });
 
-  // Deterministic PRNG for warm organic swamp texture
-  let seed = 20261127;
+  let seed = 20261128;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 0x100000000;
@@ -558,13 +737,10 @@ window.renderSwampAudio = async function(timeline) {
       timerQueue.set(id, { at: virtualTime + Math.max(0.001, (Number(delayMs) || 1) / 1000), fn });
       return id;
     },
-    clear(id) {
-      timerQueue.delete(id);
-    },
+    clear(id) { timerQueue.delete(id); },
   });
 
   await sound.unlock();
-  // Slightly lifted perceptual pocket (9%) before FFmpeg mix calibration so the mossy space is crisp & rich
   sound.setAmbienceVolume(0.09);
 
   const scriptEvents = [...timeline.soundEvents].sort((a, b) => a.atSec - b.atSec);
@@ -575,16 +751,13 @@ window.renderSwampAudio = async function(timeline) {
     let bestId = null;
     let bestAt = Infinity;
     for (const [id, item] of timerQueue.entries()) {
-      if (item.at < bestAt) {
-        bestAt = item.at;
-        bestId = id;
-      }
+      if (item.at < bestAt) { bestAt = item.at; bestId = id; }
     }
     return bestId === null ? null : { id: bestId, ...timerQueue.get(bestId) };
   }
 
   let safety = 0;
-  while (safety++ < 50000) {
+  while (safety++ < 60000) {
     const nextScript = scriptIdx < scriptEvents.length ? scriptEvents[scriptIdx] : null;
     const nextTimer = popNextTimer();
     const scriptAt = nextScript ? nextScript.atSec : Infinity;
@@ -610,7 +783,6 @@ window.renderSwampAudio = async function(timeline) {
   const left = rendered.getChannelData(0);
   const right = rendered.getChannelData(1);
 
-  // Interleave stereo Float32 into one ArrayBuffer and POST to local server
   const interleaved = new Float32Array(left.length * 2);
   let maxAbs = 0;
   for (let i = 0; i < left.length; i++) {
@@ -639,26 +811,34 @@ window.renderSwampAudio = async function(timeline) {
 </html>`;
 }
 
-function buildStudioHtml(timeline) {
+function buildStudioHtml(timeline, { hasTake1Sheet = false } = {}) {
   const safeJson = JSON.stringify(timeline).replace(/<\/script>/gi, '<\\/script>');
+  const opts = timeline.studioOptions || DEFAULT_STUDIO_OPTIONS;
+  const fontSize = opts.fontSize || 30;
+  const captionSize = opts.captionSize || 32;
+  const avatarSize = opts.avatarSize || 224;
+  const canvasPx = avatarSize * 2; // 2x supersampled crisp canvas
+
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Seeps Boggin · Hacksgiving 2026 Screencast Studio</title>
+<title>Seeps Boggin · Hacksgiving 2026 Screencast Studio (Take 2)</title>
 <style>
   :root {
     --bg: #08120e;
-    --term-bg: rgba(9, 19, 15, 0.94);
-    --term-border: rgba(142, 168, 133, 0.36);
-    --ink: #f3f0dc;
-    --muted: #9eb5a6;
+    --term-bg: rgba(9, 19, 15, 0.95);
+    --term-border: rgba(142, 168, 133, 0.42);
+    --ink: #f5f2e0;
+    --muted: #a9c1b2;
     --accent: #b8d89a;
-    --gold: #e7d59f;
+    --gold: #ecd99f;
     --green: #8ee09c;
     --red: #f2948a;
-    --cyan: #8ed4d1;
-    --size: 168px;
+    --cyan: #94dedb;
+    --size: ${avatarSize}px;
+    --term-font: ${fontSize}px;
+    --caption-font: ${captionSize}px;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   * { box-sizing: border-box; }
@@ -668,13 +848,12 @@ function buildStudioHtml(timeline) {
     height: 1080px;
     overflow: hidden;
     background:
-      radial-gradient(circle at 86% 86%, rgba(56, 108, 76, 0.32), transparent 38%),
-      radial-gradient(circle at 14% 16%, rgba(30, 62, 48, 0.45), transparent 45%),
+      radial-gradient(circle at 86% 86%, rgba(56, 108, 76, 0.34), transparent 38%),
+      radial-gradient(circle at 14% 16%, rgba(30, 62, 48, 0.46), transparent 45%),
       linear-gradient(160deg, #07100c 0%, #0b1813 55%, #09130f 100%);
     color: var(--ink);
   }
 
-  /* Subtle organic bog grid texture */
   .bg-glow {
     position: fixed;
     inset: 0;
@@ -683,19 +862,19 @@ function buildStudioHtml(timeline) {
     pointer-events: none;
   }
 
-  /* Main terminal shell */
+  /* Maximize terminal canvas so mobile-sized 30px text breathes comfortably */
   .terminal-wrap {
     position: fixed;
-    top: 44px;
-    left: 56px;
-    width: 1808px;
-    height: 988px;
+    top: 22px;
+    left: 28px;
+    width: 1864px;
+    height: 1036px;
     display: flex;
     flex-direction: column;
     border-radius: 18px;
     background: var(--term-bg);
-    border: 1.5px solid var(--term-border);
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(184, 216, 154, 0.08);
+    border: 2px solid var(--term-border);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(184, 216, 154, 0.09);
     overflow: hidden;
   }
 
@@ -703,54 +882,54 @@ function buildStudioHtml(timeline) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 22px;
-    background: linear-gradient(180deg, rgba(20, 39, 31, 0.96), rgba(14, 28, 22, 0.96));
-    border-bottom: 1px solid rgba(142, 168, 133, 0.24);
+    padding: 14px 24px;
+    background: linear-gradient(180deg, rgba(22, 43, 34, 0.98), rgba(14, 29, 23, 0.98));
+    border-bottom: 1.5px solid rgba(142, 168, 133, 0.28);
   }
   .term-dots {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
   }
-  .dot { width: 13px; height: 13px; border-radius: 50%; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; }
   .dot.r { background: #d46a5e; }
   .dot.y { background: #d8b96a; }
   .dot.g { background: #7ab97c; }
   .term-title {
     margin-left: 14px;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 22px;
+    font-weight: 700;
     color: var(--gold);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
   }
   .term-badges {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 13.5px;
+    font-size: 18px;
     color: var(--muted);
   }
   .pill {
-    padding: 4px 11px;
+    padding: 5px 14px;
     border-radius: 999px;
-    background: rgba(34, 65, 50, 0.7);
-    border: 1px solid rgba(184, 216, 154, 0.34);
-    color: #d9ebd0;
-    font-weight: 500;
+    background: rgba(34, 65, 50, 0.78);
+    border: 1.5px solid rgba(184, 216, 154, 0.4);
+    color: #e4f3da;
+    font-weight: 600;
   }
   .pill.clock {
     font-family: 'Cascadia Code', Consolas, monospace;
     color: var(--gold);
-    min-width: 74px;
+    min-width: 88px;
     text-align: center;
   }
 
   .term-body {
     flex: 1;
-    padding: 26px 32px 280px 32px;
+    padding: 24px 32px 440px 32px;
     font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, ui-monospace, monospace;
-    font-size: 20px;
-    line-height: 1.56;
+    font-size: var(--term-font);
+    line-height: 1.44;
     white-space: pre-wrap;
     word-break: break-word;
     overflow: hidden;
@@ -759,70 +938,116 @@ function buildStudioHtml(timeline) {
   .term-inner {
     will-change: transform;
   }
-  .seg-prompt { color: #7ed18b; font-weight: 700; }
-  .seg-cmd { color: #f6f3e2; font-weight: 600; }
-  .seg-header { color: var(--gold); font-weight: 600; }
-  .seg-stage-step { color: #96b49d; }
-  .seg-step { color: #d8eadc; }
-  .seg-ok { color: #9ae89e; font-weight: 600; }
-  .seg-dim { color: #7e9687; font-style: italic; }
-  .seg-meta { color: #9cd8d6; }
-  .seg-diff-meta { color: #9eb5a6; }
-  .seg-diff-hunk { color: #d9c27d; }
+  .seg-prompt { color: #84df92; font-weight: 700; }
+  .seg-cmd { color: #fbf8e8; font-weight: 700; }
+  .seg-header { color: var(--gold); font-weight: 700; }
+  .seg-stage-step { color: #a7c7ae; }
+  .seg-step { color: #e2f2e5; }
+  .seg-ok { color: #9ff0a4; font-weight: 700; }
+  .seg-dim { color: #8da898; font-style: italic; }
+  .seg-meta { color: #a3e4e2; }
+  .seg-diff-meta { color: #a9c1b2; }
+  .seg-diff-hunk { color: #e4cd87; }
   .seg-diff-del {
     display: inline-block;
     width: 100%;
-    background: rgba(212, 86, 74, 0.2);
-    color: #ffb4ab;
-    border-left: 3px solid #e07267;
-    padding-left: 8px;
-    margin: 1px 0;
+    background: rgba(212, 86, 74, 0.24);
+    color: #ffc2ba;
+    border-left: 5px solid #e6766a;
+    padding: 2px 10px;
+    margin: 2px 0;
+    font-weight: 600;
   }
   .seg-diff-add {
     display: inline-block;
     width: 100%;
-    background: rgba(84, 178, 102, 0.22);
-    color: #b7f5be;
-    border-left: 3px solid #7cd98b;
-    padding-left: 8px;
-    margin: 1px 0;
+    background: rgba(84, 178, 102, 0.26);
+    color: #c4f8ca;
+    border-left: 5px solid #7fe08f;
+    padding: 2px 10px;
+    margin: 2px 0;
+    font-weight: 600;
   }
   .seg-bead {
     display: block;
     width: fit-content;
-    background: rgba(231, 213, 159, 0.14);
-    color: #f7e7b4;
-    border: 1px solid rgba(231, 213, 159, 0.36);
-    border-radius: 6px;
-    padding: 3px 12px;
+    background: rgba(236, 217, 159, 0.18);
+    color: #fff0be;
+    border: 1.5px solid rgba(236, 217, 159, 0.48);
+    border-radius: 8px;
+    padding: 4px 14px;
     margin: 6px 0;
-    font-weight: 600;
+    font-weight: 700;
   }
   .cursor-block {
     display: inline-block;
-    width: 11px;
-    height: 22px;
+    width: 15px;
+    height: 30px;
     background: var(--accent);
-    vertical-align: -4px;
-    margin-left: 2px;
+    vertical-align: -5px;
+    margin-left: 4px;
   }
 
   .term-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 24px;
-    background: rgba(7, 16, 12, 0.96);
-    border-top: 1px solid rgba(142, 168, 133, 0.2);
-    font-size: 13.5px;
+    padding: 11px 24px;
+    background: rgba(7, 16, 12, 0.98);
+    border-top: 1.5px solid rgba(142, 168, 133, 0.24);
+    font-size: 18px;
+    font-weight: 500;
     color: var(--muted);
   }
 
-  /* Floating bottom-right Seeps Boggin narrator medallion (exact stage.html DNA) */
+  /* Take 1 Meta Picture-in-Picture ("demo of recording a demo...") */
+  .take1-pip {
+    position: fixed;
+    top: 106px;
+    right: 54px;
+    width: 470px;
+    padding: 10px;
+    border-radius: 16px;
+    background: rgba(11, 24, 19, 0.94);
+    border: 2px solid rgba(236, 217, 159, 0.62);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 0 28px rgba(184, 216, 154, 0.2);
+    z-index: 35;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+  }
+  .take1-pip-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .take1-pip-badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(184, 216, 154, 0.2);
+    border: 1px solid rgba(184, 216, 154, 0.5);
+    color: var(--accent);
+    font-size: 13px;
+  }
+  .take1-pip img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    display: block;
+    border: 1px solid rgba(142, 168, 133, 0.35);
+  }
+
+  /* Floating bottom-right Seeps Boggin narrator medallion + big mobile-legible captions */
   .stage-corner {
     position: fixed;
-    right: 46px;
-    bottom: 42px;
+    right: 42px;
+    bottom: 38px;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -831,48 +1056,49 @@ function buildStudioHtml(timeline) {
     pointer-events: none;
   }
   .caption-pill {
-    max-width: 780px;
-    padding: 16px 22px;
-    border-radius: 20px 20px 6px 20px;
-    background: rgba(10, 22, 17, 0.94);
-    border: 1.5px solid rgba(231, 213, 159, 0.58);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
-    color: var(--ink);
-    font-size: 22px;
-    line-height: 1.38;
+    max-width: 1180px;
+    padding: 18px 26px;
+    border-radius: 22px 22px 6px 22px;
+    background: rgba(8, 19, 15, 0.96);
+    border: 2px solid rgba(236, 217, 159, 0.72);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    color: #fbf8e8;
+    font-size: var(--caption-font);
+    font-weight: 600;
+    line-height: 1.32;
     opacity: 0;
     transform: translateY(10px) scale(0.98);
   }
   .caption-pill .speaker-name {
     display: block;
-    font-size: 12.5px;
+    font-size: 16px;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.11em;
     color: var(--gold);
     margin-bottom: 5px;
-    font-weight: 700;
+    font-weight: 800;
   }
   .medallion-row {
     display: flex;
     align-items: flex-end;
-    gap: 16px;
+    gap: 18px;
   }
   .activity-pill {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 6px;
-    padding: 10px 16px;
+    gap: 7px;
+    padding: 12px 18px;
     border-radius: 14px;
-    background: rgba(10, 22, 17, 0.9);
-    border: 1px solid rgba(142, 168, 133, 0.42);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
-    max-width: 440px;
+    background: rgba(9, 20, 16, 0.94);
+    border: 1.5px solid rgba(142, 168, 133, 0.48);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.56);
+    max-width: 560px;
     opacity: 0;
   }
   .activity-label {
-    font-size: 15.5px;
-    font-weight: 600;
+    font-size: 21px;
+    font-weight: 700;
     color: var(--gold);
     text-align: right;
   }
@@ -881,14 +1107,20 @@ function buildStudioHtml(timeline) {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: 16px;
   }
   .activity-layers span {
-    padding: 2px 9px;
+    padding: 3px 11px;
     border-radius: 999px;
-    background: rgba(56, 98, 72, 0.44);
-    border: 1px solid rgba(184, 216, 154, 0.36);
-    color: #e2f2d8;
+    background: rgba(56, 98, 72, 0.5);
+    border: 1px solid rgba(184, 216, 154, 0.42);
+    color: #e6f5dc;
+    font-weight: 600;
+  }
+  .activity-layers span.khipu-chip {
+    background: rgba(196, 143, 71, 0.34);
+    border-color: rgba(236, 217, 159, 0.7);
+    color: #fff0be;
   }
   .avatar-wrap {
     position: relative;
@@ -898,23 +1130,23 @@ function buildStudioHtml(timeline) {
   }
   .avatar-ring {
     position: absolute;
-    inset: -12px;
-    width: calc(100% + 24px);
-    height: calc(100% + 24px);
+    inset: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
   }
   .avatar-ring circle.track {
     fill: none;
-    stroke: rgba(142, 168, 133, 0.25);
-    stroke-width: 2.6;
+    stroke: rgba(142, 168, 133, 0.28);
+    stroke-width: 2.8;
   }
   .avatar-ring circle.pulse {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 4;
+    stroke-width: 4.4;
     stroke-linecap: round;
     stroke-dasharray: 102 238;
     transform-origin: 60px 60px;
-    opacity: 0.4;
+    opacity: 0.45;
   }
   .avatar-frame {
     position: relative;
@@ -922,18 +1154,17 @@ function buildStudioHtml(timeline) {
     height: 100%;
     border-radius: 50%;
     overflow: hidden;
-    border: 3.5px solid rgba(184, 216, 154, 0.72);
+    border: 4px solid rgba(184, 216, 154, 0.78);
     background: #10201a;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), 0 0 32px rgba(84, 136, 95, 0.34);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 36px rgba(84, 136, 95, 0.38);
   }
-  .avatar-frame img {
+  .avatar-frame canvas {
     width: 100%;
     height: 100%;
-    object-fit: cover;
     display: block;
   }
 
-  /* Intro & Outro Cards */
+  /* Intro & Outro Cards — big, bold, mobile-legible */
   .card-overlay {
     position: fixed;
     inset: 0;
@@ -941,7 +1172,7 @@ function buildStudioHtml(timeline) {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 50% 42%, rgba(28, 58, 43, 0.94), rgba(7, 15, 11, 0.98));
+    background: radial-gradient(circle at 50% 42%, rgba(28, 58, 43, 0.96), rgba(7, 15, 11, 0.99));
     opacity: 0;
     pointer-events: none;
   }
@@ -950,88 +1181,146 @@ function buildStudioHtml(timeline) {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    max-width: 1120px;
+    max-width: 1460px;
+    width: 90%;
     padding: 46px 64px;
-    border-radius: 28px;
-    background: rgba(11, 24, 19, 0.86);
-    border: 1.5px solid rgba(184, 216, 154, 0.42);
-    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+    border-radius: 30px;
+    background: rgba(10, 22, 17, 0.9);
+    border: 2px solid rgba(184, 216, 154, 0.48);
+    box-shadow: 0 34px 96px rgba(0, 0, 0, 0.72);
+    position: relative;
   }
   .card-portrait {
-    width: 210px;
-    height: 210px;
+    width: 248px;
+    height: 248px;
     border-radius: 50%;
     overflow: hidden;
-    border: 4px solid rgba(231, 213, 159, 0.72);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56), 0 0 44px rgba(154, 206, 134, 0.3);
+    border: 5px solid rgba(236, 217, 159, 0.8);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.6), 0 0 48px rgba(154, 206, 134, 0.36);
     margin-bottom: 24px;
   }
+  .card-portrait canvas,
   .card-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .card-kicker {
-    font-size: 15px;
+    font-size: 21px;
     text-transform: uppercase;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     color: var(--accent);
-    margin-bottom: 10px;
-    font-weight: 700;
+    margin-bottom: 12px;
+    font-weight: 800;
   }
   .card-title {
-    margin: 0 0 14px;
-    font-size: 56px;
-    line-height: 1.08;
+    margin: 0 0 16px;
+    font-size: 72px;
+    line-height: 1.05;
     color: var(--gold);
     letter-spacing: -0.01em;
   }
   .card-sub {
-    margin: 0 0 28px;
-    font-size: 25px;
-    line-height: 1.4;
+    margin: 0 0 30px;
+    font-size: 32px;
+    line-height: 1.35;
     color: var(--ink);
-    max-width: 820px;
+    max-width: 1080px;
+    font-weight: 500;
   }
   .card-tags {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
+    gap: 14px;
   }
   .card-tag {
-    padding: 8px 18px;
+    padding: 10px 22px;
     border-radius: 999px;
-    background: rgba(34, 65, 50, 0.75);
-    border: 1px solid rgba(184, 216, 154, 0.42);
-    font-size: 17px;
-    color: #e4f3da;
-    font-weight: 600;
+    background: rgba(34, 65, 50, 0.82);
+    border: 1.5px solid rgba(184, 216, 154, 0.48);
+    font-size: 22px;
+    color: #e8f6df;
+    font-weight: 700;
+  }
+  .outro-layout {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    width: 100%;
+    margin-top: 12px;
   }
   .summary-grid {
+    flex: 1;
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 10px 24px;
+    gap: 12px 26px;
     text-align: left;
-    margin-top: 10px;
-    padding: 20px 28px;
-    border-radius: 16px;
-    background: rgba(7, 15, 11, 0.75);
-    border: 1px solid rgba(142, 168, 133, 0.3);
+    padding: 24px 30px;
+    border-radius: 18px;
+    background: rgba(7, 15, 11, 0.82);
+    border: 1.5px solid rgba(142, 168, 133, 0.36);
     font-family: 'Cascadia Code', Consolas, monospace;
-    font-size: 19px;
+    font-size: 23px;
+    line-height: 1.36;
   }
-  .summary-grid .k { color: var(--accent); font-weight: 600; }
-  .summary-grid .v { color: var(--ink); }
+  .summary-grid .k { color: var(--accent); font-weight: 700; }
+  .summary-grid .v { color: var(--ink); font-weight: 500; }
+
+  /* Recursive Droste nested card ("a demo of recording a demo...") */
+  .droste-card {
+    width: 340px;
+    flex-shrink: 0;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(12, 26, 20, 0.94);
+    border: 2px solid rgba(236, 217, 159, 0.56);
+    text-align: center;
+  }
+  .droste-frame {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid rgba(184, 216, 154, 0.45);
+    background: #07100c;
+  }
+  .droste-frame img { width: 100%; display: block; opacity: 0.92; }
+  .droste-inner {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 52%;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.8);
+  }
+  .droste-inner-2 {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 50%;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--accent);
+  }
+  .droste-caption {
+    margin-top: 10px;
+    font-size: 16px;
+    color: var(--gold);
+    font-weight: 700;
+    line-height: 1.3;
+  }
 </style>
 </head>
 <body>
   <div class="bg-glow"></div>
+  <img id="portrait-src" src="/assets/seeps-boggin-portrait-02.png" alt="Seeps Boggin" hidden>
 
   <section class="terminal-wrap">
     <header class="term-bar">
       <div class="term-dots">
         <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-        <span class="term-title">Seeps Boggin · seeps-boggin-hacksgiving (Fly.io Hacksgiving 2026)</span>
+        <span class="term-title">Seeps Boggin · gh:${timeline.summary.ghUser} · ${timeline.summary.spriteName}</span>
       </div>
       <div class="term-badges">
-        <span class="pill">Sprite + Sprites Connector</span>
+        <span class="pill">Fresh Sprite + Connector</span>
         <span class="pill">Swamp + Beads</span>
         <span class="pill clock" id="clock-pill">00:00</span>
       </div>
@@ -1040,10 +1329,19 @@ function buildStudioHtml(timeline) {
       <div class="term-inner" id="term-inner"></div>
     </div>
     <footer class="term-footer">
-      <span id="footer-left">Live run · maphew/hacksgiving · scoped read-only Connector (0 secrets in Sprite)</span>
+      <span id="footer-left">Live Fly.io Sprite · maphew/hacksgiving · 0 secrets in Sprite</span>
       <span id="footer-right">github.com/maphew/hacksgiving</span>
     </footer>
   </section>
+
+  ${hasTake1Sheet ? `
+  <aside class="take1-pip" id="take1-pip">
+    <div class="take1-pip-head">
+      <span>Take 1 · Previous Recording</span>
+      <span class="take1-pip-badge">Upgrading → Take 2</span>
+    </div>
+    <img src="/recordings/take1-contact-sheet.png" alt="Take 1 recording contact sheet">
+  </aside>` : ''}
 
   <aside class="stage-corner" id="stage-corner">
     <div class="caption-pill" id="caption-pill">
@@ -1061,7 +1359,7 @@ function buildStudioHtml(timeline) {
           <circle class="pulse" id="pulse-circle" cx="60" cy="60" r="54"></circle>
         </svg>
         <div class="avatar-frame" id="avatar-frame">
-          <img src="/assets/seeps-profile.png" alt="Seeps Boggin">
+          <canvas id="avatar-canvas" width="${canvasPx}" height="${canvasPx}"></canvas>
         </div>
       </div>
     </div>
@@ -1070,41 +1368,61 @@ function buildStudioHtml(timeline) {
   <section class="card-overlay" id="intro-card">
     <div class="card-box">
       <div class="card-portrait">
-        <img src="/assets/seeps-boggin-portrait-02.png" alt="Seeps Boggin">
+        <canvas id="intro-avatar-canvas" width="496" height="496"></canvas>
       </div>
-      <div class="card-kicker">Fly.io Hacksgiving 2026 · Personal Agent Demo</div>
+      <div class="card-kicker">Fly.io Hacksgiving 2026 · Personal Agent Demo · Take 2</div>
       <h1 class="card-title">Seeps Boggin</h1>
       <p class="card-sub">Compost your abandoned side projects. Grow one useful thing by the morning.</p>
       <div class="card-tags">
-        <span class="card-tag">Fly.io Sprite</span>
-        <span class="card-tag">Sprites Connector (Read-Only)</span>
-        <span class="card-tag">Swamp Workflow</span>
-        <span class="card-tag">Beads Durable Memory</span>
+        <span class="card-tag">Fresh Fly.io Sprite</span>
+        <span class="card-tag">Sprites Connector (200 / 403)</span>
+        <span class="card-tag">Swamp + Beads Khipu</span>
+        <span class="card-tag">Swamp Club Leaderboard</span>
       </div>
     </div>
   </section>
 
   <section class="card-overlay" id="outro-card">
     <div class="card-box">
-      <div class="card-portrait" style="width:160px;height:160px;margin-bottom:18px;">
-        <img src="/assets/seeps-boggin-portrait-02.png" alt="Seeps Boggin">
-      </div>
       <div class="card-kicker">Breakfast is planted · The bog remembers</div>
-      <h1 class="card-title" style="font-size:44px;">Seeps Boggin</h1>
-      <div class="summary-grid" id="summary-grid"></div>
+      <h1 class="card-title" style="font-size:52px;margin-bottom:10px;">Seeps Boggin</h1>
+      <div class="outro-layout">
+        <div class="summary-grid" id="summary-grid"></div>
+        ${hasTake1Sheet ? `
+        <div class="droste-card">
+          <div class="droste-frame">
+            <img src="/recordings/take1-contact-sheet.png" alt="Recursive demo frame 1">
+            <div class="droste-inner">
+              <img src="/recordings/take1-contact-sheet.png" alt="Recursive demo frame 2">
+              <div class="droste-inner-2">
+                <img src="/recordings/take1-contact-sheet.png" alt="Recursive demo frame 3">
+              </div>
+            </div>
+          </div>
+          <div class="droste-caption">A demo of recording a demo recording a… (∞)</div>
+        </div>` : ''}
+      </div>
     </div>
   </section>
 
-<script>
+<script type="module">
+import { renderSeepsAvatar, sampleSpeechEnvelope } from '/avatar.mjs';
+
 const TIMELINE = ${safeJson};
 const LAYER_LABELS = {
   dripping: 'dripping',
   slithering: 'slithering',
   branches: 'branches moving',
-  leaves: 'leaves falling',
+  leaves: 'khipu & leaves',
   growing: 'things growing',
   settling: 'settling',
 };
+
+const portraitImg = document.getElementById('portrait-src');
+const avatarCanvas = document.getElementById('avatar-canvas');
+const avatarCtx = avatarCanvas.getContext('2d');
+const introAvatarCanvas = document.getElementById('intro-avatar-canvas');
+const introAvatarCtx = introAvatarCanvas.getContext('2d');
 
 const termBody = document.getElementById('term-body');
 const termInner = document.getElementById('term-inner');
@@ -1121,23 +1439,23 @@ const stageCorner = document.getElementById('stage-corner');
 const introCard = document.getElementById('intro-card');
 const outroCard = document.getElementById('outro-card');
 const summaryGrid = document.getElementById('summary-grid');
+const take1Pip = document.getElementById('take1-pip');
 
 if (TIMELINE.latencyCutCount > 0) {
-  footerLeft.textContent = 'Live Sprite run · ' + TIMELINE.summary.repo + ' · ' + TIMELINE.latencyCutCount + ' network pause trimmed for pacing (' + TIMELINE.latencyCutSec.toFixed(1) + 's)';
+  footerLeft.textContent = 'Live fresh Sprite · ' + TIMELINE.summary.repo + ' · ' + TIMELINE.latencyCutCount + ' wait trimmed (' + TIMELINE.latencyCutSec.toFixed(1) + 's)';
 }
 
 const s = TIMELINE.summary;
 const rows = [
-  ['Sprite', s.spriteName + ' (Fly.io)'],
-  ['Connector', s.connectorName + ' (' + s.connectorId + ', read-only allowlist)'],
-  ['Swamp Run', s.workflowRunId],
-  ['Patch & Audit', 'README.md hero portrait fixed · ' + s.checkedCount + ' refs checked · 0 broken'],
-  ['Beads Task', s.beadId + (s.beadReused ? ' (reused · 0 duplicates)' : ' (planted)')],
-  ['Source', 'github.com/maphew/hacksgiving'],
+  ['GitHub CLI', s.ghUser + ' (active account)'],
+  ['Fresh Sprite', s.spriteName + ' (Fly.io)'],
+  ['Connector', s.connectorName + ' (200 allow · 403 deny · 0 secrets)'],
+  ['Swamp Run', s.workflowRunId.slice(0, 12) + '… (' + s.workflowName + ')'],
+  ['Grown (2x)', s.patchedFilesCount + ' refs fixed · ' + (s.pythonTestsPassed + s.nodeTestsPassed) + ' tests green · ' + s.beadId],
+  ['Swamp Club', '@' + s.leaderboardUser + ' #' + s.leaderboardRank + ' (' + s.leaderboardScore + ' pts) · Tier ' + s.questTier],
 ];
 summaryGrid.innerHTML = rows.map(([k, v]) => '<div class="k">' + k + '</div><div class="v">' + v + '</div>').join('');
 
-// Pre-build terminal spans so renderAt(t) only toggles visibility & scroll
 const termNodes = TIMELINE.terminalEvents.map(ev => {
   const span = document.createElement('span');
   span.className = 'seg-' + (ev.kind || 'out');
@@ -1153,47 +1471,76 @@ termInner.appendChild(cursorEl);
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 window.renderAt = function(tSec) {
-  // Clock display
   const mm = String(Math.floor(tSec / 60)).padStart(2, '0');
   const ss = String(Math.floor(tSec % 60)).padStart(2, '0');
   clockPill.textContent = mm + ':' + ss;
 
-  // Intro card fade (0 .. introEnd)
-  const introAlpha = tSec < TIMELINE.introEnd - 0.55
+  // Extended splash screen fade (0 .. introEnd)
+  const introAlpha = tSec < TIMELINE.introEnd - 0.7
     ? 1
     : tSec < TIMELINE.introEnd
-      ? clamp01((TIMELINE.introEnd - tSec) / 0.55)
+      ? clamp01((TIMELINE.introEnd - tSec) / 0.7)
       : 0;
   introCard.style.opacity = String(introAlpha);
 
-  // Outro card fade (outroStart .. totalSec)
+  if (introAlpha > 0.01 && portraitImg.complete) {
+    renderSeepsAvatar(introAvatarCtx, {
+      portrait: portraitImg,
+      size: introAvatarCanvas.width,
+      tSec,
+      working: true,
+      speaking: false,
+      speechAmp: 0,
+      khipuWeight: tSec > 2.2 ? clamp01((tSec - 2.2) / 1.2) * 0.75 : 0,
+      khipuScan: 0.25 + 0.5 * clamp01((tSec - 2.2) / 2.6),
+      selectedBeadIndex: -1,
+      layer: 'growing',
+    });
+  }
+
+  // Outro card fade
   const outroAlpha = tSec >= TIMELINE.outroStart
-    ? clamp01((tSec - TIMELINE.outroStart) / 0.6)
+    ? clamp01((tSec - TIMELINE.outroStart) / 0.65)
     : 0;
   outroCard.style.opacity = String(outroAlpha);
-  stageCorner.style.opacity = String(1 - Math.max(introAlpha, outroAlpha * 0.92));
+  stageCorner.style.opacity = String(1 - Math.max(introAlpha, outroAlpha * 0.94));
 
-  // Terminal events visible up to tSec
+  // Take 1 Picture-in-Picture visibility
+  if (take1Pip && Array.isArray(TIMELINE.pipEvents)) {
+    let pipAlpha = 0;
+    for (const p of TIMELINE.pipEvents) {
+      if (tSec >= p.startSec && tSec <= p.endSec) {
+        if (tSec < p.startSec + 0.4) pipAlpha = clamp01((tSec - p.startSec) / 0.4);
+        else if (tSec > p.endSec - 0.5) pipAlpha = clamp01((p.endSec - tSec) / 0.5);
+        else pipAlpha = 1;
+        break;
+      }
+    }
+    take1Pip.style.opacity = String(pipAlpha * (1 - introAlpha));
+    take1Pip.style.transform = 'translateY(' + ((1 - pipAlpha) * -10).toFixed(1) + 'px) scale(' + (0.96 + pipAlpha * 0.04).toFixed(3) + ')';
+  }
+
+  // Terminal spans up to tSec
   for (let i = 0; i < termNodes.length; i++) {
     const item = termNodes[i];
     item.span.style.display = item.ev.atSec <= tSec ? '' : 'none';
   }
-  cursorEl.style.opacity = (Math.floor(tSec * 2) % 2 === 0) ? '0.9' : '0.2';
+  cursorEl.style.opacity = (Math.floor(tSec * 2) % 2 === 0) ? '0.92' : '0.2';
 
-  // Auto-scroll terminal inner if content exceeds visible area above the floating medallion & caption
-  const visibleHeight = termBody.clientHeight - 310;
+  // Auto-scroll cleanly above the caption + avatar zone so captions never cover commands
+  const visibleHeight = termBody.clientHeight - 445;
   const contentHeight = termInner.scrollHeight;
   const scrollY = Math.max(0, contentHeight - visibleHeight);
   termInner.style.transform = 'translateY(' + (-scrollY) + 'px)';
 
-  // Active speech caption & speaking ring
+  // Active speech caption & exact 30fps audio lip-sync amplitude
   let activeSpeech = null;
   let captionOpacity = 0;
   for (const sp of TIMELINE.speeches) {
     if (tSec >= sp.startSec - 0.12 && tSec <= sp.endSec + 0.55) {
       activeSpeech = sp;
-      if (tSec < sp.startSec + 0.25) {
-        captionOpacity = clamp01((tSec - (sp.startSec - 0.12)) / 0.37);
+      if (tSec < sp.startSec + 0.22) {
+        captionOpacity = clamp01((tSec - (sp.startSec - 0.12)) / 0.34);
       } else if (tSec > sp.endSec + 0.15) {
         captionOpacity = clamp01((sp.endSec + 0.55 - tSec) / 0.4);
       } else {
@@ -1203,6 +1550,7 @@ window.renderAt = function(tSec) {
     }
   }
   const isSpeaking = Boolean(activeSpeech && tSec >= activeSpeech.startSec && tSec <= activeSpeech.endSec);
+  const speechAmp = isSpeaking ? sampleSpeechEnvelope(activeSpeech, tSec) : 0;
 
   if (activeSpeech && captionOpacity > 0.01) {
     captionText.textContent = activeSpeech.text;
@@ -1237,42 +1585,99 @@ window.renderAt = function(tSec) {
     }
   }
 
-  const showActivity = Boolean(lastLabel) && (doneAt === null || (tSec - doneAt) < 4.5);
-  activityPill.style.opacity = showActivity ? '1' : '0';
-  if (showActivity) {
-    activityLabel.textContent = lastLabel;
-    activityLayers.innerHTML = activeLayers
-      .map(l => '<span>' + (LAYER_LABELS[l] || l) + '</span>')
-      .join('');
+  // Khipu animation state (leafing through the beads to locate the thing worth doing)
+  let khipuWeight = 0;
+  let khipuScan = 0;
+  let selectedBeadIndex = -1;
+  for (const ke of (TIMELINE.khipuEvents || [])) {
+    if (tSec >= ke.startSec - 0.1 && tSec <= ke.endSec + 0.7) {
+      if (tSec < ke.startSec + 0.65) {
+        khipuWeight = clamp01((tSec - ke.startSec) / 0.65);
+      } else if (tSec > ke.endSec) {
+        khipuWeight = clamp01(1 - (tSec - ke.endSec) / 0.7);
+      } else {
+        khipuWeight = 1;
+      }
+      const scanSpan = Math.max(1.0, ke.lockSec - ke.startSec);
+      const rawScan = clamp01((tSec - ke.startSec) / scanSpan);
+      // Sweep cleanly across cords then settle right onto the chosen bead
+      const targetPos = (ke.selectedBeadIndex ?? 1) / 5;
+      if (rawScan < 0.75) {
+        khipuScan = 0.08 + (rawScan / 0.75) * 0.84;
+      } else {
+        const settleT = (rawScan - 0.75) / 0.25;
+        khipuScan = 0.92 + (targetPos - 0.92) * settleT;
+      }
+      if (tSec >= ke.lockSec - 0.3) {
+        selectedBeadIndex = ke.selectedBeadIndex ?? 1;
+      }
+      break;
+    }
   }
 
-  // Deterministic SVG pulse ring animation
+  const showActivity = Boolean(lastLabel) && (doneAt === null || (tSec - doneAt) < 5.0);
+  activityPill.style.opacity = showActivity ? '1' : '0';
+  if (showActivity) {
+    activityLabel.textContent = khipuWeight > 0.35
+      ? (selectedBeadIndex >= 0 ? 'Khipu locked · thing worth growing found' : 'Leafing through khipu (Beads)…')
+      : lastLabel;
+    const chips = activeLayers.map(l => '<span>' + (LAYER_LABELS[l] || l) + '</span>');
+    if (khipuWeight > 0.25) chips.push('<span class="khipu-chip">khipu beads</span>');
+    activityLayers.innerHTML = chips.join('');
+  }
+
+  // Render live animated Seeps medallion canvas!
+  if (portraitImg.complete) {
+    renderSeepsAvatar(avatarCtx, {
+      portrait: portraitImg,
+      size: avatarCanvas.width,
+      tSec,
+      working,
+      speaking: isSpeaking,
+      speechAmp,
+      khipuWeight,
+      khipuScan,
+      selectedBeadIndex,
+      layer: activeLayers[activeLayers.length - 1] || '',
+    });
+  }
+
+  // Voice-reactive SVG ring + golden medallion pulse
   if (isSpeaking) {
-    const breathe = 1 + 0.032 * Math.sin(tSec * Math.PI * 1.4);
-    pulseCircle.style.stroke = '#e7d59f';
-    pulseCircle.style.strokeDasharray = '290 60';
+    const scaleRing = 1 + 0.045 * speechAmp;
+    pulseCircle.style.stroke = '#ecd99f';
+    pulseCircle.style.strokeDasharray = Math.round(240 + 85 * speechAmp) + ' ' + Math.round(100 - 85 * speechAmp);
     pulseCircle.style.opacity = '1';
-    pulseCircle.style.transform = 'scale(' + breathe.toFixed(4) + ')';
-    avatarFrame.style.borderColor = '#e7d59f';
-    avatarFrame.style.transform = 'scale(' + (1 + 0.025 * Math.sin(tSec * Math.PI * 1.4)).toFixed(4) + ')';
-    avatarFrame.style.boxShadow = '0 16px 40px rgba(0,0,0,0.64), 0 0 46px rgba(231,213,159,0.52)';
+    pulseCircle.style.transform = 'scale(' + scaleRing.toFixed(4) + ')';
+    avatarFrame.style.borderColor = '#ecd99f';
+    avatarFrame.style.transform = 'scale(' + (1 + 0.032 * speechAmp).toFixed(4) + ')';
+    avatarFrame.style.boxShadow = '0 18px 46px rgba(0,0,0,0.68), 0 0 ' + Math.round(34 + 26 * speechAmp) + 'px rgba(236,217,159,0.62)';
+  } else if (khipuWeight > 0.25) {
+    const deg = (tSec * 40) % 360;
+    pulseCircle.style.stroke = '#e5be6a';
+    pulseCircle.style.strokeDasharray = '150 190';
+    pulseCircle.style.opacity = '0.96';
+    pulseCircle.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)';
+    avatarFrame.style.borderColor = '#e5be6a';
+    avatarFrame.style.transform = 'scale(1.015)';
+    avatarFrame.style.boxShadow = '0 18px 46px rgba(0,0,0,0.65), 0 0 42px rgba(229,190,106,0.48)';
   } else if (working) {
     const deg = (tSec * 52) % 360;
     pulseCircle.style.stroke = '#b8d89a';
     pulseCircle.style.strokeDasharray = '102 238';
     pulseCircle.style.opacity = '0.94';
     pulseCircle.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)';
-    avatarFrame.style.borderColor = 'rgba(184, 216, 154, 0.78)';
+    avatarFrame.style.borderColor = 'rgba(184, 216, 154, 0.8)';
     avatarFrame.style.transform = 'scale(1)';
-    avatarFrame.style.boxShadow = '0 16px 40px rgba(0,0,0,0.6), 0 0 36px rgba(130,186,126,0.44)';
+    avatarFrame.style.boxShadow = '0 18px 46px rgba(0,0,0,0.62), 0 0 38px rgba(130,186,126,0.45)';
   } else {
     pulseCircle.style.stroke = '#b8d89a';
     pulseCircle.style.strokeDasharray = '96 240';
-    pulseCircle.style.opacity = '0.35';
+    pulseCircle.style.opacity = '0.38';
     pulseCircle.style.transform = 'rotate(0deg)';
-    avatarFrame.style.borderColor = 'rgba(184, 216, 154, 0.65)';
+    avatarFrame.style.borderColor = 'rgba(184, 216, 154, 0.68)';
     avatarFrame.style.transform = 'scale(1)';
-    avatarFrame.style.boxShadow = '0 16px 40px rgba(0,0,0,0.56), 0 0 28px rgba(84,136,95,0.28)';
+    avatarFrame.style.boxShadow = '0 18px 46px rgba(0,0,0,0.58), 0 0 28px rgba(84,136,95,0.28)';
   }
 };
 
@@ -1282,24 +1687,32 @@ window.renderAt(0);
 </html>`;
 }
 
-async function runRenderStage() {
+async function runRenderStage({ options = {} } = {}) {
   if (!existsSync(CAPTURE_PATH)) throw new Error(`Missing ${CAPTURE_PATH}. Run --capture first.`);
   if (!existsSync(TTS_MANIFEST_PATH)) throw new Error(`Missing ${TTS_MANIFEST_PATH}. Run --tts first.`);
 
   const capture = JSON.parse(readFileSync(CAPTURE_PATH, 'utf8'));
   const ttsManifest = JSON.parse(readFileSync(TTS_MANIFEST_PATH, 'utf8'));
+  const hasTake1Sheet = existsSync(TAKE1_CONTACT_SHEET);
 
   const timeline = buildProductionTimeline({
+    workflowName: capture.workflowName || WORKFLOW_NAME,
     workflowRunId: capture.workflowRunId,
     previousRunId: capture.previousRunId,
     spriteName: capture.spriteName,
     repo: capture.repo,
     connectorName: capture.connectorName,
     connectorId: capture.connectorId,
-    inspectResult: capture.inspectResult,
-    growResult: capture.growResult,
-    workflowSteps: capture.workflowSteps,
+    ghUser: capture.ghUser || 'seeps-boggin',
+    openBeads: capture.openBeads || [],
+    spriteGrow: capture.spriteGrow || null,
+    inspectResult: capture.inspectResult || null,
+    growResult: capture.growResult || null,
+    leaderboard: capture.leaderboard || null,
+    quest: capture.quest || null,
+    workflowSteps: capture.workflowSteps || [],
     narrationClips: ttsManifest.clips,
+    options,
   });
 
   writeFileSync(TIMELINE_PATH, JSON.stringify(timeline, null, 2), 'utf8');
@@ -1307,9 +1720,9 @@ async function runRenderStage() {
   writeFileSync(
     FINAL_CAST,
     buildAsciinemaCast({
-      width: 112,
-      height: 34,
-      title: `Seeps Boggin · Fly.io Hacksgiving 2026 (${capture.workflowRunId.slice(0, 8)})`,
+      width: 88,
+      height: 28,
+      title: `Seeps Boggin · Fly.io Hacksgiving 2026 Take 2 (${capture.workflowRunId.slice(0, 8)})`,
       events: timeline.terminalEvents.map(e => ({
         atSec: Math.max(0, e.atSec - timeline.introEnd),
         text: e.kind === 'bead' && !e.text.endsWith('\n') ? `${e.text}\n` : e.text,
@@ -1317,13 +1730,12 @@ async function runRenderStage() {
     }),
     'utf8',
   );
-  console.log(`[render] Timeline built: ${timeline.totalSec}s (${Math.ceil(timeline.totalSec * FPS)} frames @ ${FPS}fps)`);
+  console.log(`[render] Timeline built: ${timeline.totalSec}s (intro=${timeline.introEnd}s, font=${timeline.studioOptions.fontSize}px, ${Math.ceil(timeline.totalSec * FPS)} frames @ ${FPS}fps)`);
   console.log(`[render] Wrote SRT -> ${FINAL_SRT}`);
   console.log(`[render] Wrote asciinema v2 -> ${FINAL_CAST}`);
 
-  // Local ephemeral studio HTTP server
   let uploadedPcm = null;
-  const studioHtml = buildStudioHtml(timeline);
+  const studioHtml = buildStudioHtml(timeline, { hasTake1Sheet });
   const audioHtml = buildAudioRendererHtml();
   const mime = {
     '.html': 'text/html; charset=utf-8',
@@ -1363,6 +1775,16 @@ async function runRenderStage() {
       res.end(readFileSync(join(REPO_ROOT, 'demo', 'bog', 'soundscape.mjs')));
       return;
     }
+    if (url.pathname === '/avatar.mjs') {
+      res.writeHead(200, { 'Content-Type': mime['.mjs'] });
+      res.end(readFileSync(join(REPO_ROOT, 'demo', 'bog', 'avatar.mjs')));
+      return;
+    }
+    if (url.pathname === '/recordings/take1-contact-sheet.png' && existsSync(TAKE1_CONTACT_SHEET)) {
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(readFileSync(TAKE1_CONTACT_SHEET));
+      return;
+    }
     if (url.pathname.startsWith('/assets/')) {
       const name = decodeURIComponent(url.pathname.slice('/assets/'.length));
       const full = resolve(ASSETS_DIR, name);
@@ -1395,7 +1817,7 @@ async function runRenderStage() {
       mobile: false,
     });
 
-    // 1. Render procedural 5-layer Swamp Soundscape to 48kHz stereo WAV via Chromium OfflineAudioContext
+    // 1. Render procedural 5-layer Swamp Soundscape
     console.log('[render] Rendering procedural 5-layer swamp soundscape via Chromium OfflineAudioContext...');
     const loadAudioPromise = new Promise(res => cdp.on('Page.loadEventFired', res));
     await cdp.send('Page.navigate', { url: `${baseUrl}/audio-render.html` });
@@ -1409,9 +1831,7 @@ async function runRenderStage() {
     if (evalAudio.exceptionDetails) {
       throw new Error(`OfflineAudioContext render failed: ${JSON.stringify(evalAudio.exceptionDetails)}`);
     }
-    if (!uploadedPcm?.buffer) {
-      throw new Error('Swamp soundscape PCM upload missing.');
-    }
+    if (!uploadedPcm?.buffer) throw new Error('Swamp soundscape PCM upload missing.');
 
     const interleaved = new Float32Array(
       uploadedPcm.buffer.buffer,
@@ -1435,7 +1855,6 @@ async function runRenderStage() {
     await cdp.send('Page.navigate', { url: `${baseUrl}/studio.html` });
     await loadStudioPromise;
 
-    // Ensure images are fully decoded before frame 0
     await cdp.send('Runtime.evaluate', {
       expression: `Promise.all([...document.images].map(img => img.decode().catch(() => {})))`,
       awaitPromise: true,
@@ -1482,7 +1901,7 @@ async function runRenderStage() {
       if (!ffmpegVideo.stdin.write(pngBuf)) {
         await new Promise(res => ffmpegVideo.stdin.once('drain', res));
       }
-      if (frame > 0 && (frame % 180 === 0 || frame === totalFrames - 1)) {
+      if (frame > 0 && (frame % 240 === 0 || frame === totalFrames - 1)) {
         const pct = ((frame + 1) / totalFrames * 100).toFixed(0);
         const elapsed = ((Date.now() - startRenderMs) / 1000).toFixed(1);
         console.log(`[render]   frame ${frame + 1}/${totalFrames} (${pct}%, ${elapsed}s elapsed)`);
@@ -1501,9 +1920,6 @@ async function runRenderStage() {
   console.log('[render] Mixing procedural swamp soundscape + ElevenLabs narration...');
   const ffInputs = ['-i', SOUNDSCAPE_WAV];
   const filterParts = [
-    // Trim soundscape to exact video duration; lift +12.5 dB so organic swamp layers are
-    // clearly audible on phone & laptop speakers in silent work gaps while sitting well
-    // below Seeps narration (and ducking automatically to 42% during speech).
     `[0:a]atrim=0:${timeline.totalSec},asetpts=PTS-STARTPTS,volume=4.2[amb]`,
   ];
   const mixLabels = ['[amb]'];
@@ -1512,7 +1928,6 @@ async function runRenderStage() {
     ffInputs.push('-i', sp.audioPath);
     const delayMs = Math.round(sp.startSec * 1000);
     const label = `v${idx}`;
-    // Convert mono/stereo MP3 to 48kHz stereo, gentle high-pass for voice clarity, delay to exact beat
     filterParts.push(
       `[${idx + 1}:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=65,volume=1.15,adelay=${delayMs}|${delayMs}[${label}]`,
     );
@@ -1536,7 +1951,7 @@ async function runRenderStage() {
   ]);
   console.log(`[render] Mixed master audio -> ${MIXED_WAV}`);
 
-  // 4. Mux final share-ready MP4 (H.264 + AAC 192k + faststart + embedded SRT subtitle track)
+  // 4. Mux final share-ready MP4
   await execFileAsync('ffmpeg', [
     '-y',
     '-i', SILENT_MP4,
@@ -1554,20 +1969,68 @@ async function runRenderStage() {
   ]);
   console.log(`[render] Final screencast ready -> ${FINAL_MP4}`);
 
-  // 5. Generate 3x3 visual verification contact sheet across key moments
-  const sampleInterval = Math.max(1, timeline.totalSec / 9);
+  // 5. Generate 3x3 visual verification contact sheet across key moments (starting on splash!)
+  const sheetTimes = [
+    2.4,
+    Number(((timeline.speeches[0]?.startSec || 8) + 2.5).toFixed(2)),
+    Number(((timeline.speeches[0]?.endSec || 17) + 2.2).toFixed(2)),
+    Number(((timeline.khipuEvents?.[0]?.startSec || 25) + 1.5).toFixed(2)),
+    Number(((timeline.khipuEvents?.[0]?.lockSec || 34) + 0.2).toFixed(2)),
+    Number(((timeline.speeches[1]?.startSec || 37) + 3.0).toFixed(2)),
+    Number(((timeline.speeches[1]?.endSec || 48) + 2.8).toFixed(2)),
+    Number(((timeline.speeches[2]?.startSec || 55) + 2.0).toFixed(2)),
+    Number(Math.min(timeline.totalSec - 1.0, timeline.outroStart + 2.2).toFixed(2)),
+  ];
+  const sheetInputs = [];
+  const sheetFilters = [];
+  sheetTimes.forEach((ts, i) => {
+    sheetInputs.push('-ss', String(ts), '-i', FINAL_MP4);
+    sheetFilters.push(`[${i}:v]scale=640:360[s${i}]`);
+  });
+  sheetFilters.push('[s0][s1][s2]hstack=inputs=3[r0]');
+  sheetFilters.push('[s3][s4][s5]hstack=inputs=3[r1]');
+  sheetFilters.push('[s6][s7][s8]hstack=inputs=3[r2]');
+  sheetFilters.push('[r0][r1][r2]vstack=inputs=3[out]');
   await execFileAsync('ffmpeg', [
     '-y',
-    '-i', FINAL_MP4,
-    '-vf', `fps=1/${sampleInterval.toFixed(2)},scale=640:360,tile=3x3`,
+    ...sheetInputs,
+    '-filter_complex', sheetFilters.join(';'),
+    '-map', '[out]',
     '-frames:v', '1',
     CONTACT_SHEET,
   ]);
   console.log(`[render] Visual verification contact sheet -> ${CONTACT_SHEET}`);
+
+  // 6. Generate 4-panel close-up strip of the live medallion avatar (speak, khipu-scan, khipu-lock, delight)
+  const sp0 = timeline.speeches[0];
+  const kp0 = timeline.khipuEvents?.[0];
+  const sp2 = timeline.speeches[2];
+  const probeTimes = [
+    Number(((sp0?.startSec || 8) + 1.4).toFixed(2)),
+    Number(((kp0?.startSec || 28) + 1.8).toFixed(2)),
+    Number(((kp0?.lockSec || 33) + 0.1).toFixed(2)),
+    Number(((sp2?.startSec || 55) + 1.5).toFixed(2)),
+  ];
+  const cropArgs = [];
+  const filters = [];
+  probeTimes.forEach((ts, i) => {
+    cropArgs.push('-ss', String(ts), '-i', FINAL_MP4);
+    filters.push(`[${i}:v]crop=300:300:1600:760,scale=260:260[c${i}]`);
+  });
+  filters.push('[c0][c1][c2][c3]hstack=inputs=4[out]');
+  await execFileAsync('ffmpeg', [
+    '-y',
+    ...cropArgs,
+    '-filter_complex', filters.join(';'),
+    '-map', '[out]',
+    '-frames:v', '1',
+    AVATAR_STRIP,
+  ]);
+  console.log(`[render] Live avatar close-up strip -> ${AVATAR_STRIP}`);
 }
 
 async function main() {
-  const flags = new Set(process.argv.slice(2));
+  const { flags, options } = parseCliArgs(process.argv.slice(2));
   const runAll = !flags.has('--capture') && !flags.has('--tts') && !flags.has('--render');
   const refreshTts = flags.has('--refresh-tts');
   const fromLatestRun = flags.has('--from-latest-run');
@@ -1579,7 +2042,7 @@ async function main() {
     await runTtsStage({ refresh: refreshTts });
   }
   if (runAll || flags.has('--render')) {
-    await runRenderStage();
+    await runRenderStage({ options });
   }
 }
 

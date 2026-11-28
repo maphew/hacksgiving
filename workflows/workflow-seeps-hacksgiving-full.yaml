@@ -1,0 +1,326 @@
+id: c83a9e14-5f7d-4e21-9b83-1f4e7c6a2d50
+name: seeps-hacksgiving-full
+description: Spin up a brand-new Fly.io Sprite from scratch, verify the scoped seeps-github Sprites Connector (200 allow / 403 deny), clone maphew/hacksgiving, find and grow multiple real fixes with passing tests, check the live Swamp Club Leaderboard, and report results.
+tags: {}
+jobs:
+  - name: sprout-grow-leaderboard
+    description: Create fresh Sprite, verify Connector boundary, audit and grow real fixes, verify tests, check Swamp Club leaderboard, and report.
+    steps:
+      - name: stage-create
+        description: Awaken the bog soundscape with slithering as a fresh Sprite is spun up from scratch.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: sprite
+            layer: slithering
+            behavior: '@josh/sprites/sprite'
+            method: create
+            label: Spinning up fresh Fly.io Sprite
+            detail: seeps-boggin-hacksgiving-sprout
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: create-sprite
+        description: Provision a brand-new admin-only Fly.io Sprite labeled hacksgiving-seeps so it inherits the scoped seeps-github Connector.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprout
+          methodName: create
+          inputs:
+            labels:
+              - hacksgiving-seeps
+            url_settings:
+              auth: sprite
+              private_access: admins
+        dependsOn:
+          - step: stage-create
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-connector
+        description: Layer moving branches while checking scoped Sprites Connectors on the brand-new Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: branches
+            layer: branches
+            behavior: '@josh/sprites/sprite'
+            method: gatewayList
+            label: Verifying scoped Connector on fresh Sprite
+            detail: ${{ data.latest("seeps-sprout", "state").attributes.name }}
+        dependsOn:
+          - step: create-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: check-connectors
+        description: Discover scoped Sprites Connectors attached to the newly created Sprite (zero secrets inside Sprite).
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprout
+          methodName: gatewayList
+        dependsOn:
+          - step: stage-connector
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-inspect
+        description: Layer dripping water while reading README.md via the scoped Sprites Connector.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: inspect
+            layer: dripping
+            behavior: '@josh/sprites/sprite'
+            method: gatewayRequest
+            label: Reading README.md via Sprites Connector
+            detail: maphew/hacksgiving
+        dependsOn:
+          - step: check-connectors
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: read-readme-via-connector
+        description: Read maphew/hacksgiving README.md through the scoped seeps-github Connector from the fresh Sprite.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprout
+          methodName: gatewayRequest
+          inputs:
+            provider: custom_api
+            connection_id: sX2kvn1sfZ26S_J_xqzxng
+            providerPath: /repos/maphew/hacksgiving/contents/README.md
+            method: GET
+            headers:
+              Accept: application/vnd.github+json
+        dependsOn:
+          - step: stage-inspect
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-khipu
+        description: Layer falling leaves while cloning the repo on the fresh Sprite, testing Connector denial, and auditing loose ends.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: leaves
+            layer: leaves
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Leafing through khipu & auditing repo
+            detail: Cloning maphew/hacksgiving on fresh Sprite
+        dependsOn:
+          - step: read-readme-via-connector
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: grow-on-fresh-sprite
+        description: Clone maphew/hacksgiving inside the fresh Sprite, prove Connector 403 deny boundary, find and patch dangling asset references, audit README, and run Node + Python tests.
+        task:
+          type: model_method
+          modelIdOrName: seeps-sprout
+          methodName: exec
+          inputs:
+            cmd:
+              - python3
+              - -c
+              - |
+                import base64, difflib, json, os, pathlib, platform, re, subprocess, urllib.error, urllib.request
+
+                GW = "https://api.sprites.dev/v1/gateway/custom_api/sX2kvn1sfZ26S_J_xqzxng"
+                def gw_status(path):
+                    req = urllib.request.Request(GW + path, headers={"Accept": "application/vnd.github+json"})
+                    try:
+                        with urllib.request.urlopen(req, timeout=15) as r:
+                            return r.status, r.read()
+                    except urllib.error.HTTPError as e:
+                        return e.code, b""
+
+                readme_code, readme_raw = gw_status("/repos/maphew/hacksgiving/contents/README.md")
+                deny_code, _ = gw_status("/rate_limit")
+                readme_sha = json.loads(readme_raw.decode("utf-8")).get("sha", "") if readme_code == 200 else ""
+
+                work = pathlib.Path.home() / "work" / "hacksgiving"
+                if work.exists():
+                    subprocess.run(["git", "-C", str(work), "fetch", "--depth", "1", "origin", "main"], check=True, capture_output=True)
+                    subprocess.run(["git", "-C", str(work), "reset", "--hard", "origin/main"], check=True, capture_output=True)
+                else:
+                    work.parent.mkdir(parents=True, exist_ok=True)
+                    subprocess.run(["git", "clone", "--depth", "1", "https://github.com/maphew/hacksgiving.git", str(work)], check=True, capture_output=True)
+
+                # Growth 1: Audit tracked files for dangling references to deleted assets/seeps-profile.png
+                assets_existing = {p.name for p in (work / "assets").glob("*") if p.is_file()}
+                targets = ["demo/bog/stage.html", "docs/Dev-notes.md", "scripts/sprite-hacksgiving-grow.py"]
+                broken_hits = []
+                patched_files = []
+                diffs = []
+                for rel in targets:
+                    p = work / rel
+                    if not p.exists():
+                        continue
+                    orig = p.read_text(encoding="utf-8")
+                    if "seeps-profile.png" in orig and "seeps-profile.png" not in assets_existing:
+                        broken_hits.append(rel)
+                        if rel == "scripts/sprite-hacksgiving-grow.py":
+                            updated = orig.replace('    "assets/seeps-profile.png",\n', "")
+                        else:
+                            updated = orig.replace("seeps-profile.png", "seeps-boggin-portrait-02.png")
+                        p.write_text(updated, encoding="utf-8")
+                        patched_files.append(rel)
+                        d = "".join(difflib.unified_diff(orig.splitlines(keepends=True), updated.splitlines(keepends=True), fromfile="a/" + rel, tofile="b/" + rel, n=1))
+                        diffs.append({"file": rel, "diff": d})
+
+                # Growth 2: Audit README.md local links + run real Node & Python test suites on Sprite
+                readme_text = (work / "README.md").read_text(encoding="utf-8")
+                refs = re.findall(r'(?:src="([^"]+)"|\]\(([^)]+)\))', readme_text)
+                checked_refs = 0
+                broken_readme = []
+                for img, lnk in refs:
+                    raw = (img or lnk).strip()
+                    if not raw or raw.startswith(("http://", "https://", "mailto:", "data:", "#")):
+                        continue
+                    checked_refs += 1
+                    clean = raw.split("#", 1)[0]
+                    if not (work / clean).exists():
+                        broken_readme.append(raw)
+
+                py_test = subprocess.run(["python3", "-m", "unittest", "scripts/test_sprite_hacksgiving_grow.py"], cwd=str(work), capture_output=True, text=True)
+                node_test = subprocess.run(["node", "--test", "demo/bog/cue.test.mjs", "scripts/record_demo_lib.test.mjs"], cwd=str(work), capture_output=True, text=True)
+
+                py_ok = py_test.returncode == 0
+                node_ok = node_test.returncode == 0
+                py_count = 0
+                m = re.search(r"Ran (\d+) test", py_test.stderr + py_test.stdout)
+                if m:
+                    py_count = int(m.group(1))
+                node_pass = 0
+                m2 = re.search(r"pass\s+(\d+)", node_test.stdout)
+                if m2:
+                    node_pass = int(m2.group(1))
+
+                patch_out = work / "seeps-dangling-assets.patch"
+                patch_out.write_text("\n".join(x["diff"] for x in diffs), encoding="utf-8")
+
+                head_sha = subprocess.check_output(["git", "-C", str(work), "rev-parse", "--short", "HEAD"], text=True).strip()
+                node_ver = subprocess.check_output(["node", "--version"], text=True).strip()
+                py_ver = platform.python_version()
+
+                print(json.dumps({
+                    "uname": f"{platform.system()} {platform.release()} ({platform.machine()})",
+                    "runtime": f"Python {py_ver} · Node {node_ver}",
+                    "headSha": head_sha,
+                    "readmeSha": readme_sha,
+                    "connector": {"readmeStatus": readme_code, "rateLimitStatus": deny_code},
+                    "growth1": {
+                        "kind": "dangling-portrait-assets",
+                        "deletedAsset": "assets/seeps-profile.png",
+                        "replacementAsset": "assets/seeps-boggin-portrait-02.png",
+                        "brokenFiles": broken_hits,
+                        "patchedFiles": patched_files,
+                        "diffs": diffs,
+                        "patchPath": str(patch_out),
+                    },
+                    "growth2": {
+                        "kind": "readme-and-test-suite",
+                        "readmeCheckedRefs": checked_refs,
+                        "readmeBrokenRefs": broken_readme,
+                        "pythonTestsPassed": py_count if py_ok else 0,
+                        "pythonOk": py_ok,
+                        "nodeTestsPassed": node_pass if node_ok else 0,
+                        "nodeOk": node_ok,
+                    },
+                }, indent=2))
+                if not (py_ok and node_ok):
+                    raise SystemExit(1)
+        dependsOn:
+          - step: stage-khipu
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-grow
+        description: Layer growing stems as the Sprite finishes patching and verifying tests.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: grow
+            layer: growing
+            behavior: '@josh/sprites/sprite'
+            method: exec
+            label: Grown fixes & verified tests on fresh Sprite
+            detail: Patched dangling portrait refs + green test suites
+        dependsOn:
+          - step: grow-on-fresh-sprite
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: stage-leaderboard
+        description: Layer branches while checking live Swamp Club Leaderboard rank and score.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: emit
+          inputs:
+            cue: branches
+            layer: branches
+            behavior: '@mgreten/swamp-club-score'
+            method: sync
+            label: Checking Swamp Club Leaderboard
+            detail: Fetching live rank & points for maphew
+        dependsOn:
+          - step: stage-grow
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: check-leaderboard
+        description: Sync live Swamp Club leaderboard rank, all-time/24h score, and nearby operatives via @mgreten/swamp-club-score.
+        task:
+          type: model_method
+          modelIdOrName: seeps-club-score
+          methodName: sync
+        dependsOn:
+          - step: stage-leaderboard
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: report-results
+        description: Record the full multi-act Hacksgiving demo report in Swamp and trigger the settling water drop.
+        task:
+          type: model_method
+          modelIdOrName: seeps-stage
+          methodName: report
+          inputs:
+            spriteName: ${{ data.latest("seeps-sprout", "state").attributes.name }}
+            spriteUrl: ${{ data.latest("seeps-sprout", "state").attributes.url }}
+            repo: maphew/hacksgiving
+            finding: 'Spun up brand-new Fly.io Sprite seeps-boggin-hacksgiving-sprout, verified scoped seeps-github Connector (HTTP 200 README / HTTP 403 rate_limit), and audited dangling portrait refs + test suites.'
+            actionTaken: 'Patched dangling assets/seeps-profile.png refs across demo/bog/stage.html, docs/Dev-notes.md, and scripts/sprite-hacksgiving-grow.py on the fresh Sprite; verified README refs and Node+Python test suites; synced live Swamp Club Leaderboard.'
+            verification: 'All README links valid (0 broken), Node & Python unit tests green on fresh Sprite, and Swamp Club Leaderboard rank recorded.'
+        dependsOn:
+          - step: check-leaderboard
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1

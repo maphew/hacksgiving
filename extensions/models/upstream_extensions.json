@@ -47,5 +47,31 @@
     "filesChecksum": "e7e796f615eef5f9c4834f4d1644f92cab8f23d25571674b8f73fad518fc2824",
     "serverUrl": "https://swamp-club.com",
     "publishedChannel": "stable"
+  },
+  "@mgreten/swamp-club-score": {
+    "version": "2026.11.06.1",
+    "pulledAt": "2026-11-28T21:55:22.230Z",
+    "files": [
+      ".swamp/pulled-extensions/@mgreten/swamp-club-score/files/LICENSE.txt",
+      ".swamp/pulled-extensions/@mgreten/swamp-club-score/files/README.md",
+      ".swamp/pulled-extensions/@mgreten/swamp-club-score/manifest.yaml",
+      ".swamp/pulled-extensions/@mgreten/swamp-club-score/models/extensions/models/swamp_club_score.ts"
+    ],
+    "checksum": "7c7b04e3076ee8f15561b3820d713c477d80ad78044140970326adb7006bf6ed",
+    "filesChecksum": "d96afeeadf7f434e2097df3943d7995e7d8fef4dceb275c2694b607d90678896",
+    "serverUrl": "https://swamp-club.com",
+    "publishedChannel": "stable"
+  },
+  "@wendy/leaderboard": {
+    "version": "2026.04.14.1",
+    "pulledAt": "2026-11-28T21:55:25.025Z",
+    "files": [
+      ".swamp/pulled-extensions/@wendy/leaderboard/manifest.yaml",
+      ".swamp/pulled-extensions/@wendy/leaderboard/models/leaderboard.ts"
+    ],
+    "checksum": "26fe5ec00b0ef116bd2b0effeba5112b548353e5d74b461529236565d88eec1e",
+    "filesChecksum": "7916139ffb72cb1ef8ddba5cbe79ee09ad833a84f17a724978c20ffb945d4dd8",
+    "serverUrl": "https://swamp-club.com",
+    "publishedChannel": "stable"
   }
 }

@@ -1,0 +1,10 @@
+type: '@mgreten/swamp-club-score'
+typeVersion: 2026.07.31.1
+id: ea78c0f7-295b-4d2c-a249-746db36c55f5
+name: seeps-club-score
+version: 1
+tags: {}
+globalArguments:
+  username: maphew
+  swampClubUrl: 'https://swamp.club'
+methods: {}
