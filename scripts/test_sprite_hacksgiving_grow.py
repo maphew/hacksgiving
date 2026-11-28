@@ -30,23 +30,25 @@ class TestSpriteHacksgivingGrow(unittest.TestCase):
         self.mod = load_module()
 
     def test_audit_readme_flags_broken_portrait_and_accepts_tracked_docs(self):
-        current_readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        result = self.mod.audit_readme(current_readme)
-        self.assertFalse(result["ok"])
-        self.assertEqual(
-            [item["raw"] for item in result["brokenImages"]],
-            ["assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png"],
-        )
-        self.assertEqual(result["brokenLinks"], [])
-
-        clean_md = (
-            '<img src="assets/seeps-boggin-portrait-02.png" alt="Seeps">\n'
+        broken_md = (
+            '<img src="assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png" alt="Seeps">\n'
             "[Quest](docs/Repeatable-quest-lab.md)\n"
             "[Audit](docs/audit-hook.md)\n"
         )
-        clean = self.mod.audit_readme(clean_md)
-        self.assertTrue(clean["ok"])
-        self.assertEqual(clean["checkedCount"], 3)
+        broken = self.mod.audit_readme(broken_md)
+        self.assertFalse(broken["ok"])
+        self.assertEqual(
+            [item["raw"] for item in broken["brokenImages"]],
+            ["assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png"],
+        )
+        self.assertEqual(broken["brokenLinks"], [])
+
+        current_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        result = self.mod.audit_readme(current_readme)
+        self.assertTrue(result["ok"], f"Live README.md has broken refs: {result}")
+        self.assertEqual(result["brokenImages"], [])
+        self.assertEqual(result["brokenLinks"], [])
+        self.assertGreaterEqual(result["checkedCount"], 8)
 
     def test_fetch_live_readme_skips_issues_unless_requested(self):
         calls: list[str] = []

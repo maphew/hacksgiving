@@ -1,6 +1,6 @@
 # Seeps Boggin
 
-<img src="assets/Seeps%20Boggin%20in%20a%20wider%20swamp%20frame.png" width="320" height="320" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile">
+<img src="assets/seeps-boggin-portrait-02.png" width="320" height="320" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile">
 
 **Compost your abandoned side projects. Grow one useful thing by the morning.**
 
@@ -21,7 +21,9 @@ The demo, **Breakfast from the Bog**, runs on a Sprite. A Sprites Connector prov
 The browser rehearsal simulates activity and does not contact the agent or require an account. Run from repository root:
 
 ```bash
-run.ps1
+node demo/bog/server.mjs --port 8076 --open
+# Or on Windows PowerShell:
+.\run.ps1
 ```
 
 It will open <http://127.0.0.1:8076/> and try **Start → Plant → Complete**. Ambience is opt-in and voice clips are optional.

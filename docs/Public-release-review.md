@@ -66,3 +66,20 @@ test, new Swamp execution, or public deployment test in this session.
 The source changes and review can be committed locally. Keep publication
 gated on the remaining disclosure review and the repository's explicit
 requirement to ask before making it public.
+
+## Pre-publication re-audit, 2026-11-28
+
+Re-audited `main` at `dec0d48` before flipping visibility to public:
+
+- **Secrets and credentials:** scanned all 108 tracked files, 729 KB of git patch
+  history across reachable commits, and all 25 exported Beads issues plus 3
+  memories. `ELEVENLABS_API_KEY` is absent from tracked files, git history, and
+  Beads. Only synthetic test fixtures matched credential patterns.
+- **Links and demo readiness:** fixed the broken `README.md` hero portrait path
+  to `assets/seeps-boggin-portrait-02.png` after the Hacksgiving screencast was
+  recorded, added cross-platform local-server instructions, ignored generated
+  `demo/bog/audio/*-stage-*.mp3` cache clips, and generalized the `demo/bog/index.html`
+  path placeholder.
+- **Owner sign-off (`hacksgiving-fok.14`):** Matt approved publishing with the
+  documented historical voice ID, Sprite/Connector IDs, Beads `refs/dolt/data`
+  history, committed audition clips, and portrait artwork.
