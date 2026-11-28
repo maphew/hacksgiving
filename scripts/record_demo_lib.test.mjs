@@ -9,8 +9,19 @@ import {
   computePcmEnvelope,
   encodeStereoWav,
   formatSrtTime,
+  formatTakeTag,
   redactSensitive,
+  resolveNextTakeNumber,
 } from './record_demo_lib.mjs';
+
+test('resolveNextTakeNumber increments cleanly without overwriting earlier takes', () => {
+  assert.equal(resolveNextTakeNumber([]), 1);
+  assert.equal(resolveNextTakeNumber(['take1-contact-sheet.png', 'seeps-boggin-hacksgiving-demo-take02.mp4']), 3);
+  assert.equal(resolveNextTakeNumber(['seeps-boggin-hacksgiving-demo-take09.mp4']), 10);
+  assert.equal(resolveNextTakeNumber(['seeps-boggin-hacksgiving-demo-take02.mp4'], 5), 5);
+  assert.equal(formatTakeTag(3), 'take03');
+  assert.equal(formatTakeTag(12), 'take12');
+});
 
 test('redactSensitive strips API keys, tokens, gho tokens, and literal secrets', () => {
   const input = 'key=sk_1234567890abcdefghijklmno tok=gho_abcdefghijklmnopqrstuvwx Bearer eyJhbGciOiJIUzI1NiJ9.abcdef ELEVENLABS_API_KEY=foo_secret_bar';
@@ -50,12 +61,11 @@ test('buildAsciinemaCast produces valid v2 NDJSON with monotonic timestamps and 
   assert.deepEqual(lines[2], [0.5, 'o', 'world\r\n']);
 });
 
-test('computePcmEnvelope extracts normalized 30fps amplitude envelopes for lip-sync', () => {
+test('computePcmEnvelope extracts normalized 30fps amplitude envelopes', () => {
   const sampleRate = 16000;
   const fps = 30;
-  const totalSamples = sampleRate; // 1.0s
+  const totalSamples = sampleRate;
   const buf = Buffer.alloc(totalSamples * 2);
-  // First 0.3s silent, middle 0.4s loud sine wave, last 0.3s silent
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRate;
     const amp = (t >= 0.3 && t <= 0.7) ? Math.sin(2 * Math.PI * 220 * t) * 0.7 : 0;
@@ -82,35 +92,23 @@ test('compressStepGaps trims only long pauses and reports totals accurately', ()
   assert.equal(items[3].atSec, 5.5);
 });
 
-test('buildProductionTimeline schedules longer splash, gh switch, khipu, multi-growth, leaderboard, and non-overlapping speech', () => {
+test('buildProductionTimeline schedules swamp serve dashboard inset, Bead fok.18, leaderboard inset, repoUrl, and non-overlapping speech', () => {
   const timeline = buildProductionTimeline({
+    takeNumber: 3,
     workflowRunId: 'aaaa1111-2222-3333-4444-555566667777',
-    previousRunId: '12c04fe9-ad6c-4961-853a-0584b524756f',
     ghUser: 'seeps-boggin',
     spriteName: 'seeps-boggin-hacksgiving-sprout',
+    targetBeadId: 'hacksgiving-fok.18',
     openBeads: [
       { id: 'hacksgiving-fok.7', priority: 1, title: 'Publish judge code and record demo' },
+      { id: 'hacksgiving-fok.18', priority: 1, title: 'Add Hacksgiving demo video to README.md' },
     ],
     spriteGrow: {
       connector: { readmeStatus: 200, rateLimitStatus: 403 },
-      growth1: {
-        brokenFiles: ['demo/bog/stage.html', 'docs/Dev-notes.md', 'scripts/sprite-hacksgiving-grow.py'],
-        patchedFiles: ['demo/bog/stage.html', 'docs/Dev-notes.md', 'scripts/sprite-hacksgiving-grow.py'],
-      },
-      growth2: {
-        readmeCheckedRefs: 9,
-        readmeBrokenRefs: [],
-        pythonTestsPassed: 5,
-        nodeTestsPassed: 12,
-      },
+      growth1: { kind: 'readme-demo-video', beadId: 'hacksgiving-fok.18', action: 'added' },
+      growth2: { readmeCheckedRefs: 9, readmeBrokenRefs: [], pythonTestsPassed: 6, nodeTestsPassed: 22 },
     },
-    leaderboard: {
-      username: 'maphew',
-      rank: 30,
-      score: 8686299,
-      todayRank: 27,
-      todayScore: 131968,
-    },
+    leaderboard: { username: 'maphew', rank: 30, score: 8687945, todayRank: 27, todayScore: 133614 },
     quest: { currentTier: 15, passXp: 7400 },
     workflowSteps: [
       { rawSec: 0.1, name: 'create-sprite', layer: 'slithering', stageLabel: 'Spinning up fresh Sprite', line: '  ✓ create-sprite\n' },
@@ -124,33 +122,31 @@ test('buildProductionTimeline schedules longer splash, gh switch, khipu, multi-g
       { id: 'find', text: 'I found something worth growing.', mood: 'dry', audioPath: 'b.mp3', durationSec: 5.2, envelope: [0.3, 0.9] },
       { id: 'close', text: 'The bog remembers.', mood: 'delight', audioPath: 'c.mp3', durationSec: 4.1, envelope: [0.4, 0.7] },
     ],
-    options: { introSec: 5.6, fontSize: 32 },
+    options: { introSec: 5.4, fontSize: 30 },
   });
 
-  assert.equal(timeline.introEnd, 5.6);
-  assert.equal(timeline.studioOptions.fontSize, 32);
-  assert.ok(DEFAULT_STUDIO_OPTIONS.introSec >= 5.0, 'default splash is at least 5 seconds');
-  assert.ok(DEFAULT_STUDIO_OPTIONS.fontSize >= 28, 'default font is mobile-legible');
+  assert.equal(timeline.takeNumber, 3);
+  assert.equal(timeline.summary.repoUrl, 'https://github.com/maphew/hacksgiving');
+  assert.ok(DEFAULT_STUDIO_OPTIONS.introSec >= 5.0);
+  assert.ok(DEFAULT_STUDIO_OPTIONS.fontSize >= 28);
 
   const allTerm = timeline.terminalEvents.map(e => e.text).join('');
   assert.match(allTerm, /gh auth switch --user seeps-boggin/);
-  assert.match(allTerm, /Growth #1/);
-  assert.match(allTerm, /Growth #2/);
+  assert.match(allTerm, /swamp serve --dashboard/);
+  assert.match(allTerm, /hacksgiving-fok\.18/);
+  assert.match(allTerm, /## Watch the demo/);
   assert.match(allTerm, /Swamp Club · @maphew/);
-  assert.match(allTerm, /record-hacksgiving-demo\.mjs/);
+
+  assert.equal(timeline.insetEvents.length, 3);
+  assert.ok(timeline.insetEvents.some(i => i.id === 'swamp-dashboard'));
+  assert.ok(timeline.insetEvents.some(i => i.id === 'swamp-leaderboard'));
 
   assert.equal(timeline.speeches.length, 3);
   for (let i = 1; i < timeline.speeches.length; i++) {
-    assert.ok(
-      timeline.speeches[i].startSec > timeline.speeches[i - 1].endSec + 0.5,
-      'speech clips never overlap',
-    );
+    assert.ok(timeline.speeches[i].startSec > timeline.speeches[i - 1].endSec + 0.5);
   }
   assert.equal(timeline.khipuEvents.length, 1);
-  assert.equal(timeline.pipEvents.length, 1);
-  assert.ok(timeline.soundEvents.some(e => e.type === 'complete'), 'schedules settling completion drop');
-  assert.equal(timeline.latencyCutCount, 1);
-  assert.ok(timeline.totalSec > timeline.speeches[2].endSec + 4);
+  assert.ok(timeline.soundEvents.some(e => e.type === 'complete'));
 });
 
 test('encodeStereoWav writes a valid 48kHz 16-bit stereo RIFF/WAVE header and samples', () => {

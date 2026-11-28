@@ -1,10 +1,10 @@
 id: c83a9e14-5f7d-4e21-9b83-1f4e7c6a2d50
 name: seeps-hacksgiving-full
-description: Spin up a brand-new Fly.io Sprite from scratch, verify the scoped seeps-github Sprites Connector (200 allow / 403 deny), clone maphew/hacksgiving, find and grow multiple real fixes with passing tests, check the live Swamp Club Leaderboard, and report results.
+description: Spin up a brand-new Fly.io Sprite from scratch, verify the scoped seeps-github Sprites Connector (200 allow / 403 deny), act on Bead hacksgiving-fok.18 to add the demo video section to README.md on the Sprite, verify README links and Node+Python test suites, check the live Swamp Club Leaderboard, and report results.
 tags: {}
 jobs:
   - name: sprout-grow-leaderboard
-    description: Create fresh Sprite, verify Connector boundary, audit and grow real fixes, verify tests, check Swamp Club leaderboard, and report.
+    description: Create fresh Sprite, verify Connector boundary, act on Bead hacksgiving-fok.18 in README.md, verify tests, check Swamp Club leaderboard, and report.
     steps:
       - name: stage-create
         description: Awaken the bog soundscape with slithering as a fresh Sprite is spun up from scratch.
@@ -110,7 +110,7 @@ jobs:
         weight: 0
         allowFailure: false
       - name: stage-khipu
-        description: Layer falling leaves while cloning the repo on the fresh Sprite, testing Connector denial, and auditing loose ends.
+        description: Layer falling leaves while leafing through the Beads khipu and acting on Bead hacksgiving-fok.18 on the fresh Sprite.
         task:
           type: model_method
           modelIdOrName: seeps-stage
@@ -120,8 +120,8 @@ jobs:
             layer: leaves
             behavior: '@josh/sprites/sprite'
             method: exec
-            label: Leafing through khipu & auditing repo
-            detail: Cloning maphew/hacksgiving on fresh Sprite
+            label: Leafing through khipu -> hacksgiving-fok.18
+            detail: Adding demo video section to README.md on fresh Sprite
         dependsOn:
           - step: read-readme-via-connector
             condition:
@@ -129,7 +129,7 @@ jobs:
         weight: 0
         allowFailure: false
       - name: grow-on-fresh-sprite
-        description: Clone maphew/hacksgiving inside the fresh Sprite, prove Connector 403 deny boundary, find and patch dangling asset references, audit README, and run Node + Python tests.
+        description: Clone maphew/hacksgiving on the fresh Sprite, prove Connector 200/403 scope, act on Bead hacksgiving-fok.18 (add Watch the Demo video section to README.md), audit all README links, and run Python + Node test suites.
         task:
           type: model_method
           modelIdOrName: seeps-sprout
@@ -139,7 +139,7 @@ jobs:
               - python3
               - -c
               - |
-                import base64, difflib, json, os, pathlib, platform, re, subprocess, urllib.error, urllib.request
+                import difflib, json, pathlib, platform, re, subprocess, urllib.error, urllib.request
 
                 GW = "https://api.sprites.dev/v1/gateway/custom_api/sX2kvn1sfZ26S_J_xqzxng"
                 def gw_status(path):
@@ -162,31 +162,36 @@ jobs:
                     work.parent.mkdir(parents=True, exist_ok=True)
                     subprocess.run(["git", "clone", "--depth", "1", "https://github.com/maphew/hacksgiving.git", str(work)], check=True, capture_output=True)
 
-                # Growth 1: Audit tracked files for dangling references to deleted assets/seeps-profile.png
-                assets_existing = {p.name for p in (work / "assets").glob("*") if p.is_file()}
-                targets = ["demo/bog/stage.html", "docs/Dev-notes.md", "scripts/sprite-hacksgiving-grow.py"]
-                broken_hits = []
-                patched_files = []
-                diffs = []
-                for rel in targets:
-                    p = work / rel
-                    if not p.exists():
-                        continue
-                    orig = p.read_text(encoding="utf-8")
-                    if "seeps-profile.png" in orig and "seeps-profile.png" not in assets_existing:
-                        broken_hits.append(rel)
-                        if rel == "scripts/sprite-hacksgiving-grow.py":
-                            updated = orig.replace('    "assets/seeps-profile.png",\n', "")
-                        else:
-                            updated = orig.replace("seeps-profile.png", "seeps-boggin-portrait-02.png")
-                        p.write_text(updated, encoding="utf-8")
-                        patched_files.append(rel)
-                        d = "".join(difflib.unified_diff(orig.splitlines(keepends=True), updated.splitlines(keepends=True), fromfile="a/" + rel, tofile="b/" + rel, n=1))
-                        diffs.append({"file": rel, "diff": d})
+                # Growth 1: Act on Bead hacksgiving-fok.18 - add Watch the demo section to README.md
+                readme_path = work / "README.md"
+                orig_readme = readme_path.read_text(encoding="utf-8")
+                video_section = (
+                    "## Watch the demo\n\n"
+                    "Record or replay the headless Hacksgiving screencast (`scripts/record-hacksgiving-demo.mjs`):\n\n"
+                    "- **Demo video:** [Breakfast from the Bog (MP4)](https://github.com/maphew/hacksgiving#explore-the-demo)\n"
+                    "- **Reproduce locally:** `node scripts/record-hacksgiving-demo.mjs`\n\n"
+                )
+                marker = "# Explore the demo"
+                if "## Watch the demo" not in orig_readme and marker in orig_readme:
+                    updated_readme = orig_readme.replace(marker, video_section + marker, 1)
+                    readme_path.write_text(updated_readme, encoding="utf-8")
+                    readme_action = "added"
+                else:
+                    updated_readme = orig_readme
+                    readme_action = "verified"
 
-                # Growth 2: Audit README.md local links + run real Node & Python test suites on Sprite
-                readme_text = (work / "README.md").read_text(encoding="utf-8")
-                refs = re.findall(r'(?:src="([^"]+)"|\]\(([^)]+)\))', readme_text)
+                readme_diff = "".join(difflib.unified_diff(
+                    orig_readme.splitlines(keepends=True),
+                    updated_readme.splitlines(keepends=True),
+                    fromfile="a/README.md",
+                    tofile="b/README.md",
+                    n=1,
+                ))
+                patch_out = work / "hacksgiving-fok.18-readme-video.patch"
+                patch_out.write_text(readme_diff, encoding="utf-8")
+
+                # Growth 2: Audit all local README.md links + run full Python & Node test suites on Sprite
+                refs = re.findall(r'(?:src="([^"]+)"|\]\(([^)]+)\))', updated_readme)
                 checked_refs = 0
                 broken_readme = []
                 for img, lnk in refs:
@@ -199,7 +204,7 @@ jobs:
                         broken_readme.append(raw)
 
                 py_test = subprocess.run(["python3", "-m", "unittest", "scripts/test_sprite_hacksgiving_grow.py"], cwd=str(work), capture_output=True, text=True)
-                node_test = subprocess.run(["node", "--test", "demo/bog/cue.test.mjs", "scripts/record_demo_lib.test.mjs"], cwd=str(work), capture_output=True, text=True)
+                node_test = subprocess.run(["node", "--test", "demo/bog/cue.test.mjs", "demo/bog/stage.test.mjs", "scripts/record_demo_lib.test.mjs"], cwd=str(work), capture_output=True, text=True)
 
                 py_ok = py_test.returncode == 0
                 node_ok = node_test.returncode == 0
@@ -212,9 +217,6 @@ jobs:
                 if m2:
                     node_pass = int(m2.group(1))
 
-                patch_out = work / "seeps-dangling-assets.patch"
-                patch_out.write_text("\n".join(x["diff"] for x in diffs), encoding="utf-8")
-
                 head_sha = subprocess.check_output(["git", "-C", str(work), "rev-parse", "--short", "HEAD"], text=True).strip()
                 node_ver = subprocess.check_output(["node", "--version"], text=True).strip()
                 py_ver = platform.python_version()
@@ -226,12 +228,11 @@ jobs:
                     "readmeSha": readme_sha,
                     "connector": {"readmeStatus": readme_code, "rateLimitStatus": deny_code},
                     "growth1": {
-                        "kind": "dangling-portrait-assets",
-                        "deletedAsset": "assets/seeps-profile.png",
-                        "replacementAsset": "assets/seeps-boggin-portrait-02.png",
-                        "brokenFiles": broken_hits,
-                        "patchedFiles": patched_files,
-                        "diffs": diffs,
+                        "kind": "readme-demo-video",
+                        "beadId": "hacksgiving-fok.18",
+                        "action": readme_action,
+                        "file": "README.md",
+                        "diff": readme_diff,
                         "patchPath": str(patch_out),
                     },
                     "growth2": {
@@ -244,7 +245,7 @@ jobs:
                         "nodeOk": node_ok,
                     },
                 }, indent=2))
-                if not (py_ok and node_ok):
+                if not (py_ok and node_ok and len(broken_readme) == 0):
                     raise SystemExit(1)
         dependsOn:
           - step: stage-khipu
@@ -253,7 +254,7 @@ jobs:
         weight: 0
         allowFailure: false
       - name: stage-grow
-        description: Layer growing stems as the Sprite finishes patching and verifying tests.
+        description: Layer growing stems as the Sprite finishes acting on Bead hacksgiving-fok.18 and running tests.
         task:
           type: model_method
           modelIdOrName: seeps-stage
@@ -263,8 +264,8 @@ jobs:
             layer: growing
             behavior: '@josh/sprites/sprite'
             method: exec
-            label: Grown fixes & verified tests on fresh Sprite
-            detail: Patched dangling portrait refs + green test suites
+            label: Acted on hacksgiving-fok.18 · tests green
+            detail: Added demo video section to README.md on fresh Sprite
         dependsOn:
           - step: grow-on-fresh-sprite
             condition:
@@ -312,9 +313,10 @@ jobs:
             spriteName: ${{ data.latest("seeps-sprout", "state").attributes.name }}
             spriteUrl: ${{ data.latest("seeps-sprout", "state").attributes.url }}
             repo: maphew/hacksgiving
-            finding: 'Spun up brand-new Fly.io Sprite seeps-boggin-hacksgiving-sprout, verified scoped seeps-github Connector (HTTP 200 README / HTTP 403 rate_limit), and audited dangling portrait refs + test suites.'
-            actionTaken: 'Patched dangling assets/seeps-profile.png refs across demo/bog/stage.html, docs/Dev-notes.md, and scripts/sprite-hacksgiving-grow.py on the fresh Sprite; verified README refs and Node+Python test suites; synced live Swamp Club Leaderboard.'
-            verification: 'All README links valid (0 broken), Node & Python unit tests green on fresh Sprite, and Swamp Club Leaderboard rank recorded.'
+            finding: 'Spun up brand-new Fly.io Sprite seeps-boggin-hacksgiving-sprout, verified scoped seeps-github Connector (HTTP 200 README / HTTP 403 rate_limit), and picked Bead hacksgiving-fok.18 from the khipu.'
+            actionTaken: 'Acted on Bead hacksgiving-fok.18 inside the fresh Sprite by adding the Watch the demo section to README.md, verified all README links and Python+Node test suites green, and synced Swamp Club Leaderboard.'
+            verification: 'All README links valid (0 broken), Python+Node tests passed on fresh Sprite, Swamp dashboard live, and Swamp Club Leaderboard rank recorded.'
+            beadId: hacksgiving-fok.18
         dependsOn:
           - step: check-leaderboard
             condition:

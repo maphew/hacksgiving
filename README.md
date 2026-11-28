@@ -8,6 +8,16 @@ Seeps Boggin is a personal agent experiment for [Fly.io Hacksgiving 2026](https:
 
 The demo, **Breakfast from the Bog**, runs on a Sprite. A Sprites Connector provides scoped GitHub reads, Swamp records evidence and runs the steps, and Beads keeps the resulting task. Repeating the same run reuses the task. If a request needs publication scope and nobody answers before the deadline, Seeps records the skipped action and continues the independent work.
 
+## Watch the demo
+
+Record or replay the headless Hacksgiving screencast (`scripts/record-hacksgiving-demo.mjs`), which spins up a fresh Fly.io Sprite, proves the scoped Sprites Connector boundary (`200` allow / `403` deny), opens the live Swamp Serve dashboard, acts on Beads in the khipu, and checks the Swamp Club leaderboard:
+
+- **Demo repository & latest release assets:** [github.com/maphew/hacksgiving](https://github.com/maphew/hacksgiving)
+- **Reproduce locally (keeps every take as `*-takeNN.mp4`):**
+  ```bash
+  node scripts/record-hacksgiving-demo.mjs
+  ```
+
 # Explore the demo
 
 - [Breakfast from the Bog](docs/Hacksgiving-quest.md): five checkpoints, commands, replay rules, and a recording route.

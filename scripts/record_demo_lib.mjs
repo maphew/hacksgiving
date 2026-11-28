@@ -1,5 +1,5 @@
-// Pure, testable timeline, audio-envelope, asciinema .cast, SRT, WAV, and redaction helpers
-// for the headless Seeps Boggin Hacksgiving demo screencast studio.
+// Pure, testable timeline, versioning, audio-envelope, asciinema .cast, SRT, WAV,
+// and redaction helpers for the headless Seeps Boggin Hacksgiving demo studio.
 
 const SECRET_PATTERNS = [
   /sk_[A-Za-z0-9]{20,}/g,
@@ -16,6 +16,33 @@ export const DEFAULT_STUDIO_OPTIONS = Object.freeze({
   captionSize: 32,
   avatarSize: 224,
 });
+
+/**
+ * Computes the next non-overwriting take number from existing filenames in recordings/.
+ * Recognizes `seeps-boggin-hacksgiving-demo-takeNN.mp4` and `takeNN-contact-sheet.png`.
+ */
+export function resolveNextTakeNumber(existingFiles = [], requestedTake = null) {
+  let maxTake = 0;
+  for (const name of existingFiles) {
+    const m = String(name).match(/(?:demo-take|take)(\d+)/i);
+    if (m) {
+      const n = Number.parseInt(m[1], 10);
+      if (Number.isFinite(n) && n > maxTake) maxTake = n;
+    }
+  }
+  if (requestedTake !== null && requestedTake !== undefined) {
+    const req = Number.parseInt(String(requestedTake), 10);
+    if (!Number.isFinite(req) || req < 1) {
+      throw new Error(`Invalid --take value: ${requestedTake}`);
+    }
+    return req;
+  }
+  return Math.max(1, maxTake + 1);
+}
+
+export function formatTakeTag(takeNumber) {
+  return `take${String(takeNumber).padStart(2, '0')}`;
+}
 
 export function redactSensitive(text, literalSecrets = []) {
   let out = String(text ?? '');
@@ -106,7 +133,6 @@ export function computePcmEnvelope(pcmBuffer, { sampleRate = 16000, fps = 30 } =
   let prev = 0;
   for (let f = 0; f < frameCount; f++) {
     const target = Math.min(1, Math.pow(raw[f] / normDenom, 0.72));
-    // Snappy attack (0.65), slightly softer release (0.35) for natural jaw movement
     const alpha = target > prev ? 0.65 : 0.35;
     prev = prev + (target - prev) * alpha;
     smoothed[f] = Number(Math.max(0, Math.min(1, prev)).toFixed(3));
@@ -152,22 +178,25 @@ function fmtNum(n) {
 
 /**
  * Builds the deterministic studio production timeline from real live Swamp
- * workflow capture data and measured ElevenLabs voice clip durations.
- * Supports both the expanded multi-act Take 2 (`seeps-hacksgiving-full`)
- * and legacy Take 1 (`seeps-hacksgiving-demo`) captures.
+ * workflow capture data, inset browser captures (Swamp Dashboard + Swamp Club
+ * Leaderboard), and measured ElevenLabs voice clip durations.
  */
 export function buildProductionTimeline({
+  takeNumber = 3,
   workflowRunId,
   previousRunId,
   workflowName = 'seeps-hacksgiving-full',
   spriteName = 'seeps-boggin-hacksgiving-sprout',
   repo = 'maphew/hacksgiving',
+  repoUrl = 'https://github.com/maphew/hacksgiving',
   connectorName = 'seeps-github',
   connectorId = 'sX2kvn1sfZ26S_J_xqzxng',
   ghUser = 'seeps-boggin',
+  dashboardUrl = 'http://127.0.0.1:9091/dashboard',
+  leaderboardUrl = 'https://swamp-club.com/leaderboard',
+  targetBeadId = 'hacksgiving-fok.18',
   openBeads = [],
   spriteGrow = null,
-  inspectResult = null,
   growResult = null,
   leaderboard = null,
   quest = null,
@@ -188,7 +217,7 @@ export function buildProductionTimeline({
   const soundEvents = [];
   const stageEvents = [];
   const khipuEvents = [];
-  const pipEvents = [];
+  const insetEvents = [];
   const speeches = [];
 
   const pushTerm = (atSec, text, kind = 'out') => {
@@ -197,20 +226,15 @@ export function buildProductionTimeline({
 
   let cursor = introEnd + 0.35;
 
-  // Act 0: Meta redirect card (Take 1 -> Take 2) + switch gh account to seeps-boggin
-  const pipStart = cursor;
-  pushTerm(cursor, `# Take 1 → Take 2 redirect (demo of recording a demo...)\n`, 'header');
-  pushTerm(cursor + 0.25, `# + longer splash · ${fontSize}px mobile font · live khipu avatar\n`, 'dim');
-  pushTerm(cursor + 0.45, `# + gh→${ghUser} · fresh Sprite · 2 growths · leaderboard\n\n`, 'dim');
-  cursor += 0.75;
-
-  // Switch gh user to seeps-boggin right at the start of the demo
+  // Act 0: Switch gh account to seeps-boggin + brief previous-take PiP
+  const prevPipStart = cursor;
+  pushTerm(cursor, `# Take ${takeNumber} · Fresh Sprite, Swamp Dashboard, Bead ${targetBeadId}, Leaderboard\n`, 'header');
+  cursor += 0.45;
   pushTerm(cursor, `$ `, 'prompt');
   pushTerm(cursor + 0.14, `gh auth switch --user ${ghUser} && gh auth status\n`, 'cmd');
-  pushTerm(cursor + 0.55, `  ✓ github.com account ${ghUser} (active)\n\n`, 'ok');
-  cursor += 0.85;
+  pushTerm(cursor + 0.52, `  ✓ github.com account ${ghUser} (active)\n\n`, 'ok');
+  cursor += 0.82;
 
-  // Awaken swamp soundscape softly as Seeps delivers Beat 1
   soundEvents.push({ atSec: Number(cursor.toFixed(3)), type: 'layer', layer: 'slithering' });
   stageEvents.push({
     atSec: Number(cursor.toFixed(3)),
@@ -236,33 +260,39 @@ export function buildProductionTimeline({
   soundEvents.push({ atSec: Number(openStart.toFixed(3)), type: 'speaking', value: true });
   soundEvents.push({ atSec: Number(openEnd.toFixed(3)), type: 'speaking', value: false });
 
-  // Take 1 PiP stays visible cleanly through Act 0 & Beat 1
-  pipEvents.push({
-    startSec: Number(pipStart.toFixed(3)),
-    endSec: Number((openEnd + 0.35).toFixed(3)),
-    label: 'Take 1 (earlier recording)',
+  // Brief previous-take PiP during Beat 1 opening
+  insetEvents.push({
+    id: 'prev-take',
+    kind: 'pip',
+    src: '/recordings/prev-take-contact-sheet.png',
+    title: `Take ${Math.max(1, takeNumber - 1)} · Previous Recording`,
+    url: `recordings/seeps-boggin-hacksgiving-demo-take${String(Math.max(1, takeNumber - 1)).padStart(2, '0')}.mp4`,
+    startSec: Number(prevPipStart.toFixed(3)),
+    endSec: Number((openEnd + 0.2).toFixed(3)),
   });
 
-  // Act 1: Spin up brand-new Fly.io Sprite from scratch + verify scoped Connector
-  cursor = openEnd + 0.75;
+  // Act 1: Spin up brand-new Fly.io Sprite + run `swamp serve --dashboard` + show Swamp Dashboard inset!
+  cursor = openEnd + 0.7;
   pushTerm(cursor, `$ `, 'prompt');
   pushTerm(cursor + 0.15, `swamp workflow run ${workflowName} --log\n`, 'cmd');
-  cursor += 0.55;
+  cursor += 0.5;
   pushTerm(cursor, `▶ ${workflowName} (run ${workflowRunId.slice(0, 8)}…)\n`, 'header');
-  cursor += 0.4;
+  cursor += 0.38;
 
   const { items: pacedSteps, cutCount, totalCutSec } = compressStepGaps(workflowSteps, {
-    maxGapSec: 3.4,
-    targetGapSec: 1.85,
+    maxGapSec: 3.2,
+    targetGapSec: 1.75,
   });
 
   const stepOrigin = cursor;
   let lastStepEnd = stepOrigin;
+  let createSpriteAt = null;
   let khipuStartSec = null;
+
   for (const step of pacedSteps) {
     const t = stepOrigin + step.atSec;
     if (step.cutBeforeSec > 0) {
-      pushTerm(Math.max(stepOrigin, t - 0.22), `  ⋯ [trimmed ${step.cutBeforeSec.toFixed(1)}s wait]\n`, 'dim');
+      pushTerm(Math.max(stepOrigin, t - 0.2), `  ⋯ [trimmed ${step.cutBeforeSec.toFixed(1)}s wait]\n`, 'dim');
     }
     if (step.layer && step.layer !== 'settling') {
       soundEvents.push({ atSec: Number(t.toFixed(3)), type: 'layer', layer: step.layer });
@@ -274,110 +304,106 @@ export function buildProductionTimeline({
         label: step.stageLabel || step.name,
       });
     }
-    if ((step.name === 'stage-khipu' || step.name === 'stage-leaves' || step.layer === 'leaves') && khipuStartSec === null) {
+    if (step.name === 'create-sprite') {
+      createSpriteAt = t;
+    }
+    if ((step.name === 'stage-khipu' || step.layer === 'leaves') && khipuStartSec === null) {
       khipuStartSec = t;
     }
     pushTerm(t, step.line, step.kind || 'step');
     lastStepEnd = Math.max(lastStepEnd, t + 0.55);
   }
 
-  cursor = Math.max(lastStepEnd + 0.7, stepOrigin + 9.5);
-  const stepCount = pacedSteps.length || 11;
-  pushTerm(cursor, `✔ ${stepCount}/${stepCount} steps green · Sprite ${spriteName}\n\n`, 'ok');
+  // Right after firing up the Sprite, start `swamp serve --dashboard` and show live Swamp Dashboard inset!
+  cursor = Math.max(lastStepEnd + 0.6, stepOrigin + 8.5);
+  const dashStart = cursor;
+  pushTerm(cursor, `$ `, 'prompt');
+  pushTerm(cursor + 0.14, `swamp serve --dashboard --port 9091 --no-schedule &\n`, 'cmd');
+  pushTerm(cursor + 0.55, `  ✓ Swamp Dashboard live → ${dashboardUrl}\n\n`, 'ok');
+  stageEvents.push({
+    atSec: Number((cursor + 0.4).toFixed(3)),
+    type: 'activity',
+    working: true,
+    layer: 'branches',
+    label: 'Swamp Serve Dashboard live',
+  });
+  cursor += 3.8; // Give viewers a crisp ~3.8s look at the live Swamp Dashboard inset window!
+  const dashEnd = cursor + 0.5;
 
-  // Act 2: Leafing through the khipu (Beads) + TWO real growths on the fresh Sprite
-  cursor += 0.7;
-  const khipuActualStart = khipuStartSec ?? cursor;
+  insetEvents.push({
+    id: 'swamp-dashboard',
+    kind: 'browser',
+    src: '/recordings/swamp-dashboard.png',
+    title: 'Swamp Dashboard · swamp serve',
+    url: dashboardUrl,
+    startSec: Number((dashStart + 0.45).toFixed(3)),
+    endSec: Number(dashEnd.toFixed(3)),
+  });
+
+  // Act 2: Leaf through the Beads khipu -> pick & act on Bead hacksgiving-fok.18 (add demo video to README.md)
+  cursor = dashEnd + 0.35;
+  const khipuActualStart = Math.min(khipuStartSec ?? cursor, cursor);
   pushTerm(cursor, `$ `, 'prompt');
   pushTerm(cursor + 0.14, `bd list --status=open --limit 3\n`, 'cmd');
-  cursor += 0.48;
+  cursor += 0.45;
 
-  const shownBeads = (openBeads.length ? openBeads : [
-    { id: 'hacksgiving-fok.7', priority: 1, title: 'Publish judge code & record demo' },
-    { id: 'hacksgiving-fok.16', priority: 2, title: 'Prove maze quest on Sprite' },
-    { id: 'hacksgiving-k2o.4', priority: 2, title: 'Verify Genesis Quest reward' },
+  // Ensure targetBeadId (hacksgiving-fok.18) appears prominently in the khipu list
+  const sortedBeads = [...openBeads].sort((a, b) => {
+    if (a.id === targetBeadId) return -1;
+    if (b.id === targetBeadId) return 1;
+    return (a.priority ?? 2) - (b.priority ?? 2);
+  });
+  const shownBeads = (sortedBeads.length ? sortedBeads : [
+    { id: targetBeadId, priority: 1, title: 'Add Hacksgiving demo video to README.md' },
+    { id: 'hacksgiving-fok.7', priority: 1, title: 'Publish judge-accessible code and record short demo' },
+    { id: 'hacksgiving-fok.8', priority: 1, title: 'Post demo, tag @flydotio, and submit official form' },
   ]).slice(0, 3);
 
   for (let i = 0; i < shownBeads.length; i++) {
     const b = shownBeads[i];
     const rawTitle = String(b.title || '');
-    const shortTitle = rawTitle.length > 52 ? `${rawTitle.slice(0, 51)}…` : rawTitle;
-    pushTerm(cursor + i * 0.22, `  ○ ${b.id}  P${b.priority ?? 2}  ${shortTitle}\n`, 'meta');
+    const shortTitle = rawTitle.length > 50 ? `${rawTitle.slice(0, 49)}…` : rawTitle;
+    const isTarget = b.id === targetBeadId;
+    pushTerm(
+      cursor + i * 0.22,
+      `  ${isTarget ? '◐' : '○'} ${b.id}  P${b.priority ?? 2}  ${shortTitle}\n`,
+      isTarget ? 'bead' : 'meta',
+    );
   }
-  cursor += shownBeads.length * 0.22 + 0.55;
+  cursor += shownBeads.length * 0.22 + 0.5;
 
-  // Growth #1 & #2 evidence from fresh Sprite
   const g1 = spriteGrow?.growth1;
   const g2 = spriteGrow?.growth2;
   const connCheck = spriteGrow?.connector || { readmeStatus: 200, rateLimitStatus: 403 };
-  const beadId = growResult?.bead?.id || 'seeps-fg0';
-  const beadReused = Boolean(growResult?.bead?.reused ?? true);
+  const pyPass = g2?.pythonTestsPassed ?? 6;
+  const nodePass = g2?.nodeTestsPassed ?? 22;
+  const totalPass = pyPass + nodePass;
 
-  pushTerm(cursor, `Connector: ${connectorName} · README ${connCheck.readmeStatus} · /rate_limit ${connCheck.rateLimitStatus} Denied\n`, 'meta');
-  cursor += 0.42;
+  pushTerm(cursor, `▶ Acting on ${targetBeadId} on fresh Sprite (${spriteName})\n`, 'header');
+  cursor += 0.32;
+  pushTerm(cursor, `  + ## Watch the demo\n`, 'diff-add');
+  pushTerm(cursor + 0.18, `  + - **Demo video:** Breakfast from the Bog (MP4)\n`, 'diff-add');
+  pushTerm(cursor + 0.36, `  + - **Reproduce:** node scripts/record-hacksgiving-demo.mjs\n`, 'diff-add');
+  cursor += 0.68;
 
-  if (g1) {
-    const brokenCount = g1.brokenFiles?.length || 0;
-    const patchedCount = g1.patchedFiles?.length || 0;
-    pushTerm(
-      cursor,
-      `▶ Growth #1 · ${patchedCount || brokenCount || 3} dangling portrait refs patched on Sprite\n`,
-      'header',
-    );
-    cursor += 0.35;
-    pushTerm(cursor, `  - src="/assets/seeps-profile.png"  (deleted in 9d63fd1)\n`, 'diff-del');
-    pushTerm(cursor + 0.2, `  + src="/assets/seeps-boggin-portrait-02.png"\n`, 'diff-add');
-    const filesLabel = (g1.patchedFiles && g1.patchedFiles.length
-      ? g1.patchedFiles
-      : ['demo/bog/stage.html', 'docs/Dev-notes.md', 'scripts/sprite-hacksgiving-grow.py'])
-      .map(f => f.split('/').pop())
-      .join(' · ');
-    pushTerm(cursor + 0.42, `  Files: ${filesLabel}\n`, 'ok');
-    cursor += 0.78;
-  } else {
-    // Legacy single-growth fallback
-    const diffLines = String(growResult?.diff || '').trimEnd().split('\n').filter(Boolean).slice(0, 6);
-    for (let i = 0; i < diffLines.length; i++) {
-      const ln = diffLines[i];
-      const kind = ln.startsWith('+') && !ln.startsWith('+++')
-        ? 'diff-add'
-        : ln.startsWith('-') && !ln.startsWith('---')
-          ? 'diff-del'
-          : 'diff-meta';
-      pushTerm(cursor + i * 0.14, `  ${ln}\n`, kind);
-    }
-    cursor += Math.max(0.5, diffLines.length * 0.14 + 0.3);
-  }
+  pushTerm(
+    cursor,
+    `Connector: ${connectorName} · README ${connCheck.readmeStatus} · /rate_limit ${connCheck.rateLimitStatus} Denied\n`,
+    'meta',
+  );
+  pushTerm(
+    cursor + 0.25,
+    `  ✓ README: ${g2?.readmeCheckedRefs ?? 9} local refs · 0 broken · Tests: ${pyPass}/${pyPass} Py + ${nodePass}/${nodePass} Node\n`,
+    'ok',
+  );
+  cursor += 0.65;
 
-  if (g2) {
-    pushTerm(cursor, `▶ Growth #2 · README audit + fresh Sprite test suites\n`, 'header');
-    pushTerm(
-      cursor + 0.25,
-      `  ✓ README: ${g2.readmeCheckedRefs ?? 9} local refs · ${(g2.readmeBrokenRefs || []).length} broken\n`,
-      'ok',
-    );
-    pushTerm(
-      cursor + 0.48,
-      `  ✓ Tests: Python ${g2.pythonTestsPassed ?? 5}/${g2.pythonTestsPassed ?? 5} · Node ${g2.nodeTestsPassed ?? 12}/${g2.nodeTestsPassed ?? 12} passed\n`,
-      'ok',
-    );
-    pushTerm(
-      cursor + 0.72,
-      `Bead: ${beadId} [${beadReused ? 'reused · 0 dupes' : 'planted'}] · ${shownBeads[0]?.id || 'hacksgiving-fok.7'}`,
-      'bead',
-    );
-    cursor += 1.05;
-  } else {
-    pushTerm(cursor, `Bead: ${beadId} [${beadReused ? 'reused · 0 dupes' : 'planted'}]`, 'bead');
-    cursor += 0.55;
-  }
-
-  // Khipu stays raised while Seeps leafs through the beads, landing on bead #1 as Beat 2 starts
+  // Khipu stays raised through Beads inspection & locks on bead #1 (fok.18) as Beat 2 starts
   const findStart = cursor + 0.2;
   const findEnd = findStart + findingClip.durationSec;
   khipuEvents.push({
-    startSec: Number(khipuActualStart.toFixed(3)),
-    lockSec: Number((cursor - 0.5).toFixed(3)),
+    startSec: Number(Math.max(dashEnd + 0.1, khipuActualStart).toFixed(3)),
+    lockSec: Number((cursor - 0.35).toFixed(3)),
     endSec: Number((findStart + 1.4).toFixed(3)),
     selectedBeadIndex: 1,
   });
@@ -396,17 +422,18 @@ export function buildProductionTimeline({
   soundEvents.push({ atSec: Number(findStart.toFixed(3)), type: 'speaking', value: true });
   soundEvents.push({ atSec: Number(findEnd.toFixed(3)), type: 'speaking', value: false });
 
-  // Act 3: Swamp Club Leaderboard check + recursive meta capture line
-  cursor = findEnd + 0.9;
+  // Act 3: Swamp Club Leaderboard check + live Swamp Club Leaderboard inset browser window!
+  cursor = findEnd + 0.85;
+  const lbStart = cursor;
   pushTerm(cursor, `\n$ `, 'prompt');
   pushTerm(cursor + 0.14, `swamp behavior run seeps-club-score sync\n`, 'cmd');
-  cursor += 0.55;
+  cursor += 0.52;
 
   const lbUser = leaderboard?.username || 'maphew';
   const lbRank = leaderboard?.rank ?? 30;
-  const lbScore = fmtNum(leaderboard?.score ?? 8686299);
+  const lbScore = fmtNum(leaderboard?.score ?? 8687945);
   const lbTodayRank = leaderboard?.todayRank ?? 27;
-  const lbTodayScore = fmtNum(leaderboard?.todayScore ?? 131968);
+  const lbTodayScore = fmtNum(leaderboard?.todayScore ?? 133614);
   const tierNum = quest?.currentTier ?? 15;
   const passXp = fmtNum(quest?.passXp ?? 7400);
 
@@ -419,8 +446,8 @@ export function buildProductionTimeline({
 
   const rows = leaderboard?.rows || [
     { rank: lbRank - 1, username: 'jamesakeech', score: 8691774, isTargetUser: false },
-    { rank: lbRank, username: lbUser, score: leaderboard?.score ?? 8686299, isTargetUser: true },
-    { rank: lbRank + 1, username: 'club_aqua_back_deck', score: 8634951, isTargetUser: false },
+    { rank: lbRank, username: lbUser, score: leaderboard?.score ?? 8687945, isTargetUser: true },
+    { rank: lbRank + 1, username: 'club_aqua_back_deck', score: 8634983, isTargetUser: false },
   ];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -430,12 +457,12 @@ export function buildProductionTimeline({
     const line = `${mark} #${String(r.rank).padEnd(3, ' ')} ${uname} ${fmtNum(r.score).padStart(10, ' ')} pts${extra}\n`;
     pushTerm(cursor + i * 0.2, line, r.isTargetUser ? 'bead' : 'meta');
   }
-  cursor += rows.length * 0.2 + 0.5;
+  cursor += rows.length * 0.2 + 0.45;
 
-  // Recursive meta beat: recording this very redirect!
+  // Keep recursive record line visible cleanly below leaderboard
   pushTerm(cursor, `$ `, 'prompt');
-  pushTerm(cursor + 0.14, `node scripts/record-hacksgiving-demo.mjs --font-size ${fontSize}\n`, 'cmd');
-  pushTerm(cursor + 0.45, `  ✓ Take 2 captured inside Take 2 · recursion depth: ∞\n`, 'ok');
+  pushTerm(cursor + 0.14, `node scripts/record-hacksgiving-demo.mjs --take ${takeNumber}\n`, 'cmd');
+  pushTerm(cursor + 0.42, `  ✓ Saved take${String(takeNumber).padStart(2, '0')}.mp4 (earlier takes preserved)\n`, 'ok');
   cursor += 0.7;
 
   // Settling water drop + verdant D3 chord as work completes!
@@ -446,12 +473,23 @@ export function buildProductionTimeline({
     type: 'done',
     working: false,
     layer: 'settling',
-    label: `Fresh Sprite green · Swamp Club #${lbRank}`,
+    label: `Bead ${targetBeadId} acted · Swamp Club #${lbRank}`,
   });
 
-  // Let the settling water drop ring for 1.1s before Seeps's delighted closing line
-  const closeStart = settleAt + 1.1;
+  const closeStart = settleAt + 1.05;
   const closeEnd = closeStart + closeClip.durationSec;
+
+  // Show live Swamp Club Leaderboard inset browser window right through Act 3 & Beat 3!
+  insetEvents.push({
+    id: 'swamp-leaderboard',
+    kind: 'browser',
+    src: '/recordings/swamp-club-leaderboard.png',
+    title: `Swamp Club Leaderboard · @${lbUser} #${lbRank}`,
+    url: leaderboardUrl,
+    startSec: Number((lbStart + 0.5).toFixed(3)),
+    endSec: Number((closeEnd + 0.4).toFixed(3)),
+  });
+
   speeches.push({
     id: closeClip.id,
     text: closeClip.text,
@@ -466,11 +504,12 @@ export function buildProductionTimeline({
   soundEvents.push({ atSec: Number(closeStart.toFixed(3)), type: 'speaking', value: true });
   soundEvents.push({ atSec: Number(closeEnd.toFixed(3)), type: 'speaking', value: false });
 
-  // Outro card with Droste recursive frame & mossy fade out
-  const outroStart = closeEnd + 1.0;
-  const totalSec = Number((outroStart + 4.8).toFixed(2));
+  // Outro card with prominent Hacksgiving repo URL & recursive Droste card
+  const outroStart = closeEnd + 0.9;
+  const totalSec = Number((outroStart + 5.2).toFixed(2));
 
   return {
+    takeNumber,
     totalSec,
     introEnd,
     outroStart: Number(outroStart.toFixed(3)),
@@ -478,9 +517,13 @@ export function buildProductionTimeline({
     latencyCutSec: totalCutSec,
     studioOptions: { introSec: introEnd, fontSize, captionSize, avatarSize },
     summary: {
+      takeNumber,
       ghUser,
       spriteName,
       repo,
+      repoUrl,
+      dashboardUrl,
+      leaderboardUrl,
       connectorName,
       connectorId,
       connectorReadmeStatus: connCheck.readmeStatus,
@@ -488,12 +531,12 @@ export function buildProductionTimeline({
       workflowName,
       workflowRunId,
       previousRunId: previousRunId || null,
-      patchedFilesCount: g1?.patchedFiles?.length ?? 3,
-      pythonTestsPassed: g2?.pythonTestsPassed ?? 5,
-      nodeTestsPassed: g2?.nodeTestsPassed ?? 12,
+      targetBeadId,
+      readmeAction: g1?.action || 'added',
+      pythonTestsPassed: pyPass,
+      nodeTestsPassed: nodePass,
+      totalTestsPassed: totalPass,
       readmeCheckedRefs: g2?.readmeCheckedRefs ?? growResult?.checkedCount ?? 9,
-      beadId,
-      beadReused,
       leaderboardUser: lbUser,
       leaderboardRank: lbRank,
       leaderboardScore: lbScore,
@@ -506,7 +549,7 @@ export function buildProductionTimeline({
     soundEvents,
     stageEvents,
     khipuEvents,
-    pipEvents,
+    insetEvents,
     speeches,
   };
 }

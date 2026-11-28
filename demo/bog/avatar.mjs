@@ -1,19 +1,19 @@
 /**
  * Live procedural canvas animator for Seeps Boggin's circular medallion avatar.
  *
- * Anchored on `assets/seeps-boggin-portrait-02.png`, it adds:
- *  - Subtle living breathing, head sway, natural eye blinks, and bog firefly spores
- *  - Frame-accurate lip-sync & jaw articulation driven by real speech amplitude [0..1]
+ * Anchored cleanly on `assets/seeps-boggin-portrait-02.png` without distorting the face:
+ *  - Natural periodic eye blinks, subtle khipu-reading gaze, organic breathing, and drifting bog spores
+ *  - Tasteful audio-reactive golden resonance aura + subtle head cadence driven by real 30fps speech amplitude
  *  - Tactile Andean khipu (knotted bead cords) rising in the foreground with a curling
  *    mossy tendril leafing through the beads to locate the glowing thing worth doing
  *
  * Works identically in headless 30fps Chromium rendering (`renderAt(tSec)`) and
- * live interactive browser playback (`demo/bog/stage.html` via AnalyserNode).
+ * live interactive browser playback (`demo/bog/stage.html`).
  */
 
 export const KHIPU_BEADS = Object.freeze([
   { color: '#7d9b6f', rim: '#b8d89a', knots: 2, label: 'fok.3' },
-  { color: '#c48f47', rim: '#f0d295', knots: 3, label: 'assets' },
+  { color: '#c48f47', rim: '#f0d295', knots: 3, label: 'fok.18' },
   { color: '#5c8c78', rim: '#9fd8be', knots: 2, label: 'readme' },
   { color: '#b56e4b', rim: '#e6a882', knots: 1, label: 'fok.16' },
   { color: '#8f9e59', rim: '#d5e496', knots: 2, label: 'k2o.4' },
@@ -37,11 +37,9 @@ export function blinkAmountAt(tSec) {
   const period = 3.9;
   const cycle = Math.floor(tSec / period);
   const phase = (tSec % period + period) % period;
-  // Single blink around 0.45s into each cycle (duration ~0.18s)
   const b1 = phase >= 0.45 && phase <= 0.63
     ? Math.sin(((phase - 0.45) / 0.18) * Math.PI)
     : 0;
-  // Occasional double-blink every 3rd cycle
   const b2 = (cycle % 3 === 1) && phase >= 0.72 && phase <= 0.88
     ? Math.sin(((phase - 0.72) / 0.16) * Math.PI)
     : 0;
@@ -64,14 +62,14 @@ export function sampleSpeechEnvelope(speech, tSec) {
     const b = env[Math.max(0, Math.min(env.length - 1, idx + 1))] || a;
     return clamp01(a + (b - a) * frac);
   }
-  // Fallback cadence if no envelope array was precomputed
   const rel = tSec - speech.startSec;
   const syll = Math.max(0, Math.sin(rel * 17.5) * 0.55 + Math.sin(rel * 9.3 + 1.1) * 0.35 + 0.25);
   return clamp01(syll * 0.85);
 }
 
 /**
- * Draws the animated Seeps Boggin portrait + lip-sync + khipu onto a square 2D canvas.
+ * Draws the animated Seeps Boggin portrait + blinks + voice resonance halo + khipu
+ * onto a square 2D canvas. Keeps Seeps's painted face completely intact (no mouth cutout).
  */
 export function renderSeepsAvatar(ctx, {
   portrait,
@@ -107,16 +105,15 @@ export function renderSeepsAvatar(ctx, {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Organic breathing, gentle sway, and speech/khipu head posture
-  const breathe = 1 + 0.012 * Math.sin(tSec * 1.45) + amp * 0.018;
-  const swayAngle = Math.sin(tSec * 0.85) * 0.022
-    + (speaking ? Math.sin(tSec * 5.2) * 0.026 * amp : 0)
+  // Organic breathing, subtle sway, and expressive cadence while speaking or sifting khipu
+  const breathe = 1 + 0.012 * Math.sin(tSec * 1.45) + amp * 0.022;
+  const swayAngle = Math.sin(tSec * 0.85) * 0.020
+    + (speaking ? Math.sin(tSec * 4.4) * 0.028 * amp : 0)
     + (kw > 0.05 ? Math.sin(khipuScan * Math.PI * 2) * 0.032 * kw : 0);
   const headShiftY = Math.sin(tSec * 1.45 - 0.5) * (W * 0.008)
-    - amp * (W * 0.012)
-    - kw * (W * 0.036); // slightly lift head up to give room for the khipu below
+    - amp * (W * 0.014)
+    - kw * (W * 0.038);
 
-  // Slight zoom into portrait so Seeps fills the circular medallion warmly
   const drawScale = 1.07 * breathe;
 
   ctx.save();
@@ -125,50 +122,16 @@ export function renderSeepsAvatar(ctx, {
   ctx.scale(drawScale, drawScale);
   ctx.translate(-W / 2, -H * 0.52);
 
-  // 1. Base portrait image
+  // 1. Base painted portrait (completely intact, no cutout mouth artifacts)
   ctx.drawImage(portrait, 0, 0, W, H);
 
-  // 2. Audio-synced mouth cavity + lower-lip/chin displacement
-  // Exact normalized smile line on seeps-boggin-portrait-02.png:
-  //   left corner (0.445, 0.514), mid (0.545, 0.488), right corner (0.625, 0.466)
-  if (amp > 0.025) {
-    const openPx = Math.pow(amp, 0.82) * W * 0.048;
-    const lx = W * 0.446, ly = H * 0.514;
-    const mx = W * 0.542, my = H * 0.488;
-    const rx = W * 0.622, ry = H * 0.466;
-
-    // Displace the actual bark/chin slice downward so texture moves organically
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(lx - W * 0.015, ly);
-    ctx.quadraticCurveTo(mx, my + openPx * 0.2, rx + W * 0.015, ry);
-    ctx.lineTo(rx + W * 0.025, H * 0.62);
-    ctx.quadraticCurveTo(mx, H * 0.655, lx - W * 0.025, H * 0.62);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(portrait, 0, openPx * 0.92, W, H);
-    ctx.restore();
-
-    // Rich dark interior mouth opening nestled along the natural smile curve
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(lx + W * 0.004, ly - H * 0.001);
-    ctx.quadraticCurveTo(mx, my - openPx * 0.14, rx - W * 0.004, ry + H * 0.001);
-    ctx.quadraticCurveTo(mx + W * 0.008, my + openPx * 1.18, lx + W * 0.004, ly - H * 0.001);
-    ctx.closePath();
-
-    const cavityGrad = ctx.createLinearGradient(mx, my - openPx * 0.2, mx, my + openPx * 1.15);
-    cavityGrad.addColorStop(0, '#120b06');
-    cavityGrad.addColorStop(0.55, '#27170d');
-    cavityGrad.addColorStop(1, '#4c3019');
-    ctx.fillStyle = cavityGrad;
-    ctx.fill();
-
-    // Subtle warm inner lower-lip highlight so the bark mouth feels 3D, never flat
-    ctx.strokeStyle = `rgba(182, 134, 72, ${(0.42 * amp).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1.2, W * 0.007);
-    ctx.stroke();
-    ctx.restore();
+  // 2. Subtle warm cheek/face lamplight glow pulsing gently in time with narration
+  if (amp > 0.04) {
+    const faceGlow = ctx.createRadialGradient(W * 0.5, H * 0.47, W * 0.06, W * 0.5, H * 0.47, W * 0.36);
+    faceGlow.addColorStop(0, `rgba(248, 224, 148, ${(0.14 * amp).toFixed(3)})`);
+    faceGlow.addColorStop(1, 'rgba(248, 224, 148, 0)');
+    ctx.fillStyle = faceGlow;
+    ctx.fillRect(0, 0, W, H);
   }
 
   // 3. Living eyes: subtle gaze shift toward khipu + warm glint + natural blinks
@@ -177,14 +140,13 @@ export function renderSeepsAvatar(ctx, {
     { cx: W * 0.642, cy: H * 0.414, rx: W * 0.055, ry: H * 0.020, tilt: -0.06 },
   ];
 
-  // Subtle amber eye glint & glance down when inspecting khipu
   const lookX = kw > 0.05 ? (khipuScan - 0.5) * W * 0.018 * kw : Math.sin(tSec * 0.6) * W * 0.004;
   const lookY = kw > 0.05 ? H * 0.009 * kw : 0;
   for (const eye of eyes) {
     if (blink < 0.72) {
       ctx.save();
       ctx.translate(eye.cx + lookX, eye.cy + lookY);
-      ctx.fillStyle = `rgba(255, 232, 154, ${(0.38 + amp * 0.22).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255, 232, 154, ${(0.36 + amp * 0.24).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(-eye.rx * 0.22, -eye.ry * 0.25, Math.max(1.4, W * 0.011), 0, Math.PI * 2);
       ctx.fill();
@@ -210,7 +172,6 @@ export function renderSeepsAvatar(ctx, {
       ctx.fillStyle = lidGrad;
       ctx.fillRect(-eye.rx * 1.2, -eye.ry * 1.3, eye.rx * 2.4, lidBottom + eye.ry * 1.3);
 
-      // Eyelid crease line
       ctx.strokeStyle = 'rgba(34, 22, 10, 0.75)';
       ctx.lineWidth = Math.max(1.2, W * 0.007);
       ctx.beginPath();
@@ -236,7 +197,7 @@ export function renderSeepsAvatar(ctx, {
     const r = W * (0.34 + 0.12 * Math.sin(tSec * 0.7 + i * 2.1));
     const sx = W * 0.5 + Math.cos(angle) * r;
     const sy = H * 0.48 + Math.sin(angle * 0.85 + i) * (H * 0.34);
-    const alpha = (0.28 + 0.35 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + i * 1.9))) * (speaking ? 1.2 : 0.9);
+    const alpha = (0.28 + 0.35 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + i * 1.9))) * (speaking ? 1.25 : 0.9);
     const rad = W * (0.01 + (i % 2) * 0.006);
     const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2.4);
     sg.addColorStop(0, `rgba(235, 225, 150, ${clamp01(alpha).toFixed(3)})`);
@@ -247,13 +208,38 @@ export function renderSeepsAvatar(ctx, {
     ctx.fill();
   }
 
-  // 6. Voice-reactive warm inner rim glow while speaking
+  // 6. Refined audio-reactive voice resonance arc + warm rim glow (replaces cutout mouth)
   if (amp > 0.03) {
-    const rimGrad = ctx.createRadialGradient(W / 2, H / 2, W * 0.36, W / 2, H / 2, W * 0.5);
-    rimGrad.addColorStop(0, 'rgba(231, 213, 159, 0)');
-    rimGrad.addColorStop(1, `rgba(231, 213, 159, ${(0.36 * amp).toFixed(3)})`);
+    const rimGrad = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.5);
+    rimGrad.addColorStop(0, 'rgba(236, 217, 159, 0)');
+    rimGrad.addColorStop(1, `rgba(236, 217, 159, ${(0.42 * amp).toFixed(3)})`);
     ctx.fillStyle = rimGrad;
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle organic sound-wave equalizer ticks tucked along the lower inner rim when not showing khipu
+    if (kw < 0.25) {
+      const barCount = 11;
+      const baseY = H * 0.90;
+      const spanW = W * 0.34;
+      const startX = W * 0.5 - spanW / 2;
+      ctx.save();
+      ctx.globalAlpha = (1 - kw * 4) * (0.35 + 0.6 * amp);
+      for (let i = 0; i < barCount; i++) {
+        const u = i / (barCount - 1);
+        const bell = Math.sin(u * Math.PI);
+        const wave = 0.45 + 0.55 * Math.abs(Math.sin(tSec * 12 + i * 0.95));
+        const bh = Math.max(W * 0.012, W * 0.068 * amp * bell * wave);
+        const bx = startX + u * spanW;
+        ctx.strokeStyle = i % 2 === 0 ? '#f3dfa1' : '#b8d89a';
+        ctx.lineWidth = Math.max(2, W * 0.014);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, baseY - bh * 0.5);
+        ctx.lineTo(bx, baseY + bh * 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   ctx.restore();
@@ -266,7 +252,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
   ctx.globalAlpha = rise;
   ctx.translate(0, offsetY);
 
-  // Soft dark vignette behind khipu so the knotted cords & beads pop crisply
   const shade = ctx.createLinearGradient(0, H * 0.58, 0, H);
   shade.addColorStop(0, 'rgba(7, 17, 13, 0)');
   shade.addColorStop(0.35, 'rgba(7, 17, 13, 0.58)');
@@ -274,12 +259,10 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
   ctx.fillStyle = shade;
   ctx.fillRect(0, H * 0.56, W, H * 0.44);
 
-  // Braided primary horizontal cord (catenary across lower third)
   const cordY = H * 0.695;
   const sag = H * 0.042;
   const catenaryY = u => cordY + Math.sin(u * Math.PI) * sag;
 
-  // Main cord shadow + braided twine strokes
   ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(18, 12, 7, 0.72)';
   ctx.lineWidth = W * 0.034;
@@ -304,12 +287,10 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Current finger/tendril X position scanning across the pendant cords
   const scanNorm = clamp01(khipuScan);
   const fingerX = W * (0.16 + scanNorm * 0.68);
   const activeIdx = Math.round(scanNorm * (KHIPU_BEADS.length - 1));
 
-  // Pendant cords + knots + wooden/gemstone beads
   const count = KHIPU_BEADS.length;
   for (let i = 0; i < count; i++) {
     const bead = KHIPU_BEADS[i];
@@ -318,7 +299,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
     const anchorY = catenaryY(u);
     const len = H * (0.18 + (i % 3) * 0.028);
 
-    // Physical pendulum deflection when Seeps's mossy tendril brushes past this cord
     const dist = (fingerX - anchorX) / (W * 0.16);
     const brushPush = Math.exp(-dist * dist) * (dist >= 0 ? -1 : 1) * 0.24;
     const idleSway = Math.sin(tSec * 2.1 + i * 1.3) * 0.05;
@@ -331,7 +311,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
     const midX = anchorX + Math.sin(angle) * (len * 0.56);
     const midY = anchorY + Math.cos(angle) * (len * 0.56);
 
-    // Pendant twine
     ctx.strokeStyle = isChosen ? '#f0d88a' : '#8a6f44';
     ctx.lineWidth = Math.max(1.5, W * 0.011);
     ctx.beginPath();
@@ -339,7 +318,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
     ctx.quadraticCurveTo(midX + W * 0.006 * Math.sin(angle * 3), midY, endX, endY);
     ctx.stroke();
 
-    // Small figure-8 knots along the cord above the bead
     for (let k = 0; k < bead.knots; k++) {
       const f = 0.22 + k * 0.16;
       const kx = anchorX + Math.sin(angle) * (len * f);
@@ -350,7 +328,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
       ctx.fill();
     }
 
-    // Main bead at lower end of pendant cord
     const beadR = W * (isChosen ? 0.036 : isTouched ? 0.031 : 0.026);
     if (isChosen || isTouched) {
       const pulse = 0.72 + 0.28 * Math.sin(tSec * 6.0);
@@ -378,7 +355,7 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
     ctx.stroke();
   }
 
-  // Seeps's curling mossy root-tendril leafing along the khipu beads
+  // Curling mossy root-tendril leafing along the khipu beads
   const tipY = catenaryY(0.16 + scanNorm * 0.68) + H * 0.135;
   ctx.save();
   ctx.strokeStyle = '#6f8f4d';
@@ -393,7 +370,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
   );
   ctx.stroke();
 
-  // Warm sunlit mossy highlight vein along the tendril
   ctx.strokeStyle = '#b9d88e';
   ctx.lineWidth = W * 0.009;
   ctx.beginPath();
@@ -405,7 +381,6 @@ function drawKhipuOverlay(ctx, { W, H, tSec, kw, khipuScan, selectedBeadIndex })
   );
   ctx.stroke();
 
-  // Delicate curled root-tip touching the current bead
   ctx.strokeStyle = '#d9c27d';
   ctx.lineWidth = W * 0.011;
   ctx.beginPath();
