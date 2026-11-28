@@ -113,6 +113,10 @@ silent, the managed blocks apply.
     `@AGENTS.md` include; generated blocks (`swamp managed section`,
     `BEADS INTEGRATION`) belong to their tools — edit outside them, never inside.
     Re-normalize with `scripts/setup.sh` if a tool adds a second block.
+11. **GitHub CLI account: `seeps-boggin`.** Run all `gh` actions in this repo
+    under the `seeps-boggin` account unless otherwise specified. Verify with
+    `gh auth status` and switch via `gh auth switch --user seeps-boggin` before
+    running `gh` commands.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker
