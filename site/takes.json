@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "Seeps Boggin",
+    "subtitle": "Breakfast from the Bog",
+    "tagline": "Compost your abandoned side projects. Grow one useful thing by the morning.",
+    "event": "Fly.io Hacksgiving 2026",
+    "repo": "maphew/hacksgiving",
+    "repoUrl": "https://github.com/maphew/hacksgiving",
+    "releaseTag": "demo-takes",
+    "pagesUrl": "https://maphew.github.io/hacksgiving/",
+    "leaderboardUrl": "https://swamp-club.com/leaderboard"
+  },
+  "takes": [
+    {
+      "id": "take03",
+      "shortId": "03",
+      "kind": "master",
+      "featured": true,
+      "title": "Take 03 - Fresh Sprite, Swamp Dashboard & Bead Action",
+      "tagline": "Full studio cut: live Swamp Serve dashboard inset, Swamp Club leaderboard, and Bead hacksgiving-fok.18 acted on a fresh Fly.io Sprite.",
+      "date": "2026-11-28",
+      "duration": "01:14",
+      "resolution": "1920x1080 · 30fps",
+      "beadId": "hacksgiving-fok.18",
+      "swampRun": "a9c32bf3-4c6e-4c2e-b0d1-789b19a24efe",
+      "sprite": "seeps-boggin-hacksgiving-sprout",
+      "connector": "seeps-github · 200 OK / 403 DENY",
+      "swampClubRank": "#30 · Genesis T15 (7,400 XP)",
+      "testsSummary": "28/28 green (6 Py + 22 Node)",
+      "summary": "Switches gh to seeps-boggin, spins up a brand-new Fly.io Sprite from scratch via the seeps-hacksgiving-full Swamp workflow, proves scoped read-only Connector access with zero secrets in the Sprite, opens the real Swamp Serve Dashboard and Swamp Club Leaderboard insets, adds the demo video section to README.md for Bead hacksgiving-fok.18, and runs all 28 tests green.",
+      "highlights": [
+        "Fresh Fly.io Sprite created live (seeps-boggin-hacksgiving-sprout)",
+        "Sprites Connector boundary proved: README.md -> HTTP 200, /rate_limit -> HTTP 403",
+        "Live Swamp Serve dashboard and Swamp Club leaderboard captured in-frame",
+        "Acted on Bead hacksgiving-fok.18 with 28/28 automated tests passing"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Splash",
+          "detail": "Seeps Boggin portrait, tagline, and four-pillar proof chips"
+        },
+        {
+          "at": "00:07",
+          "label": "Identity & Sprite",
+          "detail": "gh auth switch to seeps-boggin and fresh Fly.io Sprite creation"
+        },
+        {
+          "at": "00:18",
+          "label": "Swamp Workflow",
+          "detail": "swamp workflow run seeps-hacksgiving-full --log + live Swamp Serve Dashboard inset"
+        },
+        {
+          "at": "00:35",
+          "label": "Khipu & Growth",
+          "detail": "Leafing through open Beads -> hacksgiving-fok.18 README video update + 28 tests green"
+        },
+        {
+          "at": "00:55",
+          "label": "Swamp Club",
+          "detail": "Rank #30 all-time (8,689,147 pts, Genesis T15) and archival take preservation"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:07",
+          "text": "Let us switch to seeps-boggin, spin up a brand-new Sprite, open the Swamp dashboard, and leaf through the khipu for what needs growing."
+        },
+        {
+          "at": "00:35",
+          "text": "I found something worth growing. From the khipu we picked hacksgiving-fok.18, added the demo video to the README on our fresh Sprite, and ran all 28 tests green."
+        },
+        {
+          "at": "00:55",
+          "text": "Rank 30 all-time on Swamp Club, Genesis tier 15, and every take preserved safely on disk. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": "https://github.com/maphew/hacksgiving/releases/download/demo-takes/seeps-boggin-hacksgiving-demo-take03.mp4",
+        "poster": "media/take03-contact-sheet.png",
+        "cast": "media/take03.cast",
+        "vtt": "media/take03.vtt",
+        "stills": [
+          {
+            "src": "media/take03-contact-sheet.png",
+            "caption": "Take 03 9-frame studio contact sheet"
+          },
+          {
+            "src": "media/swamp-dashboard.png",
+            "caption": "Live Swamp Serve Dashboard (http://127.0.0.1:9091/dashboard)"
+          },
+          {
+            "src": "media/swamp-club-leaderboard.png",
+            "caption": "Swamp Club Leaderboard capture (Genesis Tier 15)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "daily-hacksgiving-56a",
+      "shortId": "D4",
+      "kind": "daily",
+      "featured": false,
+      "title": "Session Daily - Bioluminescent Terminal GitHub Page",
+      "tagline": "Built the Bioluminescent Terminal GitHub Pages showcase, Session Dailies capture pipeline, and verified desktop/mobile renders.",
+      "date": "2026-11-28",
+      "duration": "00:05",
+      "resolution": "Session Daily · Cast + Stills",
+      "beadId": "hacksgiving-56a",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Post-prod daily",
+      "testsSummary": "Automated tests green",
+      "summary": "Dogfooded the new Session Dailies convention while building hacksgiving-56a: persisted the dailies rule in AGENTS.md and Beads memory, built the zero-build Bioluminescent Terminal site under site/, verified zero console errors across desktop and mobile in headless Chromium, and wired GitHub Actions Pages + Release MP4 hosting.",
+      "highlights": [
+        "Redacted asciinema v2 terminal reel ready for post-production cut",
+        "3 captured still(s) and structured daily.json beat sheet"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Concept Themes",
+          "detail": "Rendered 3 Swamp Club x Seeps themes and selected Bioluminescent Terminal"
+        },
+        {
+          "at": "00:04",
+          "label": "Session Dailies",
+          "detail": "Persisted Master Takes vs Session Dailies rule in AGENTS.md and bd remember"
+        },
+        {
+          "at": "00:08",
+          "label": "Static Site & Tests",
+          "detail": "Built site/ manifest, live avatar, cast player, and 27 passing unit tests"
+        },
+        {
+          "at": "00:12",
+          "label": "Publish",
+          "detail": "Uploaded MP4 takes to GitHub Releases and deployed GitHub Pages via Actions"
+        }
+      ],
+      "narration": [
+        {
+          "at": "POST",
+          "text": "Swamp Club black iron meets wet bog glass: every demo take knotted onto one Khipu cord."
+        },
+        {
+          "at": "POST",
+          "text": "You do not need a full studio render on every coding session - capture dailies now, cut the episode in post."
+        }
+      ],
+      "media": {
+        "mp4Url": null,
+        "poster": "media/daily-hacksgiving-56a-site-desktop-hero.png",
+        "cast": "media/daily-hacksgiving-56a.cast",
+        "vtt": null,
+        "stills": [
+          {
+            "src": "media/daily-hacksgiving-56a-site-desktop-hero.png",
+            "caption": "Desktop 1440x900 Bioluminescent Terminal hero and screening tray"
+          },
+          {
+            "src": "media/daily-hacksgiving-56a-site-desktop-cast.png",
+            "caption": "Built-in Asciinema .cast terminal replay view"
+          },
+          {
+            "src": "media/daily-hacksgiving-56a-site-mobile.png",
+            "caption": "Responsive 390x844 mobile view with horizontal Khipu cord"
+          }
+        ]
+      }
+    },
+    {
+      "id": "take02",
+      "shortId": "02",
+      "kind": "master",
+      "featured": false,
+      "title": "Take 02 - Fresh Sprite, Live Khipu Avatar & 3 Portrait Fixes",
+      "tagline": "Studio cut introducing the procedural blinking khipu avatar, mobile-legible 30px terminal font, and 3 dangling portrait link patches.",
+      "date": "2026-11-28",
+      "duration": "01:08",
+      "resolution": "1920x1080 · 30fps",
+      "beadId": "seeps-fg0 (reused)",
+      "swampRun": "827f68c7-273d-48f6-8ccd-16035f5f5805",
+      "sprite": "seeps-boggin-hacksgiving-sprout",
+      "connector": "seeps-github · 200 OK / 403 DENY",
+      "swampClubRank": "#30 · Genesis T15 (7,400 XP)",
+      "testsSummary": "23/23 green (6 Py + 17 Node)",
+      "summary": "Upgrades the demo studio with a longer intro splash, 30px mobile-legible terminal typography, and a procedural blinking khipu avatar. Spins up a fresh Sprite, proves the read-only Sprites Connector, catches and patches 3 dangling portrait references across stage.html, Dev-notes.md, and sprite-hacksgiving-grow.py, reuses Bead seeps-fg0 with zero duplicates, and runs 23 tests green.",
+      "highlights": [
+        "3 dangling portrait references caught and patched on a fresh Sprite",
+        "Idempotent Bead reuse verified: seeps-fg0 (0 duplicates)",
+        "23/23 tests passing (Python 6/6, Node 17/17) and 9/9 local README links clean",
+        "Introduces Take 1 -> Take 2 recursive PiP redirect and Swamp Club score sync"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Splash",
+          "detail": "Extended 5.4s opening title card with medallion portrait"
+        },
+        {
+          "at": "00:07",
+          "label": "Redirect & Sprite",
+          "detail": "Take 1 PiP redirect, gh auth switch to seeps-boggin, fresh Sprite boot"
+        },
+        {
+          "at": "00:18",
+          "label": "Workflow & Connector",
+          "detail": "seeps-hacksgiving-full run 827f68c7 + GET README.md HTTP 200"
+        },
+        {
+          "at": "00:35",
+          "label": "Growth #1 & #2",
+          "detail": "3 dangling portrait refs patched, README audit 0 broken, 23 tests green, Bead seeps-fg0 reused"
+        },
+        {
+          "at": "00:51",
+          "label": "Leaderboard & Outro",
+          "detail": "Swamp Club Rank #30 sync and final summary card"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:07",
+          "text": "Take one was just a nibble. Let us switch to seeps-boggin, spin up a brand-new Sprite, and leaf through the khipu for real work."
+        },
+        {
+          "at": "00:35",
+          "text": "I found something worth growing. Our brand-new Sprite caught 3 dangling portrait links, patched them all, and ran 23 tests green."
+        },
+        {
+          "at": "00:51",
+          "text": "Rank 30 all-time on Swamp Club, Genesis tier 15, and yes, we recorded the recording of this redirect. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": "https://github.com/maphew/hacksgiving/releases/download/demo-takes/seeps-boggin-hacksgiving-demo-take02.mp4",
+        "poster": "media/take02-contact-sheet.png",
+        "cast": "media/take02.cast",
+        "vtt": "media/take02.vtt",
+        "stills": [
+          {
+            "src": "media/take02-contact-sheet.png",
+            "caption": "Take 02 9-frame studio contact sheet"
+          }
+        ]
+      }
+    },
+    {
+      "id": "take01",
+      "shortId": "01",
+      "kind": "master",
+      "featured": false,
+      "title": "Take 01 - First Bog Proof (Archival Contact Sheet)",
+      "tagline": "Baseline Sprite wake, broken README hero portrait fix, and first idempotent Beads replay proof.",
+      "date": "2026-11-28",
+      "duration": "00:48",
+      "resolution": "1920x1080 · Archival",
+      "beadId": "seeps-fg0 (reused)",
+      "swampRun": "48bd4a84-15fc-41fa-9319-0a144e74b4ad",
+      "sprite": "seeps-boggin-hacksgiving",
+      "connector": "seeps-github · 200 OK (0 secrets)",
+      "swampClubRank": "Genesis T15",
+      "testsSummary": "9/9 README refs clean",
+      "summary": "The original end-to-end proof recorded on the cold Sprite seeps-boggin-hacksgiving: wakes the Sprite, reads README.md through the read-only Sprites Connector, spots the broken hero portrait link, generates a clean patch with 0 broken refs, and proves replay idempotency across two Swamp runs reusing Bead seeps-fg0.",
+      "highlights": [
+        "First complete Sprite + Connector + Swamp + Beads run",
+        "Caught broken hero portrait link in README.md and patched it cleanly",
+        "Proved idempotent Bead reuse across runs 12c04fe9 and 48bd4a84"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Wake Sprite",
+          "detail": "swamp workflow run seeps-hacksgiving-demo --log on cold Sprite"
+        },
+        {
+          "at": "00:15",
+          "label": "Connector Read",
+          "detail": "GET /repos/maphew/hacksgiving/contents/README.md -> HTTP 200"
+        },
+        {
+          "at": "00:27",
+          "label": "Patch & Evidence",
+          "detail": "swamp data query shows diff fixing broken portrait link (broken 1 -> 0)"
+        },
+        {
+          "at": "00:39",
+          "label": "Replay Proof",
+          "detail": "bd list confirms Bead seeps-fg0 reused with 0 duplicates"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:09",
+          "text": "Let us wake the Sprite and sift what has been quietly rotting in Hacksgiving."
+        },
+        {
+          "at": "00:27",
+          "text": "I found something worth growing. One broken hero portrait in the README, now patched on the Sprite with zero broken links left."
+        },
+        {
+          "at": "00:45",
+          "text": "A fresh Swamp run, the very same Bead, and not a single duplicate task. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": null,
+        "poster": "media/take01-contact-sheet.png",
+        "cast": null,
+        "vtt": null,
+        "stills": [
+          {
+            "src": "media/take01-contact-sheet.png",
+            "caption": "Take 01 archival 9-frame contact sheet"
+          }
+        ]
+      }
+    }
+  ]
+}

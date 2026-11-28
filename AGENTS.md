@@ -117,6 +117,16 @@ silent, the managed blocks apply.
     under the `seeps-boggin` account unless otherwise specified. Verify with
     `gh auth status` and switch via `gh auth switch --user seeps-boggin` before
     running `gh` commands.
+12. **Screencast dailies for every work session.** All substantive work on
+    Hacksgiving must leave post-production screencast material. Full studio
+    renders (`scripts/record-hacksgiving-demo.mjs`, with narration and swamp
+    ambience) are **Master Takes**. Routine coding sessions do not need a full
+    narrated render; instead, capture lightweight **Session Dailies** via
+    `scripts/capture-daily.mjs` (a redacted `.cast` terminal reel, 2-5 key
+    stills, and a `daily.json` beat sheet tied to the bead under
+    `recordings/dailies/<slug>/`, with lightweight previews registered in
+    `site/takes.json`). That way any session can be cut into a full video in
+    post-production later.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker

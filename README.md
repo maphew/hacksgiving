@@ -12,7 +12,8 @@ The demo, **Breakfast from the Bog**, runs on a Sprite. A Sprites Connector prov
 
 Record or replay the headless Hacksgiving screencast (`scripts/record-hacksgiving-demo.mjs`), which spins up a fresh Fly.io Sprite, proves the scoped Sprites Connector boundary (`200` allow / `403` deny), opens the live Swamp Serve dashboard, acts on Beads in the khipu, and checks the Swamp Club leaderboard:
 
-- **Demo repository & latest release assets:** [github.com/maphew/hacksgiving](https://github.com/maphew/hacksgiving)
+- **Live demo showcase (GitHub Pages):** [maphew.github.io/hacksgiving](https://maphew.github.io/hacksgiving/)
+- **Demo repository & release MP4s:** [github.com/maphew/hacksgiving](https://github.com/maphew/hacksgiving) ([`demo-takes` release](https://github.com/maphew/hacksgiving/releases/tag/demo-takes))
 - **Reproduce locally (keeps every take as `*-takeNN.mp4`):**
   ```bash
   node scripts/record-hacksgiving-demo.mjs
