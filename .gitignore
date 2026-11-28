@@ -35,3 +35,9 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Local default Sprite target written by `sprite use`
+.sprite
+
+# Rendered screencast videos and temporary studio capture outputs
+recordings/
