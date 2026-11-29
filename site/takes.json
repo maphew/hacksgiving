@@ -13,6 +13,269 @@
   },
   "takes": [
     {
+      "id": "take06",
+      "shortId": "06",
+      "kind": "master",
+      "featured": false,
+      "sourceDailyId": "daily-hacksgiving-fok-20",
+      "title": "Take 06 - Dual-String Khipu & Pages Layout Polish",
+      "tagline": "Split Masters and Session Dailies onto separate newest-first Khipu strings, clarified video badges, and fixed layout coherency across desktop and mobile.",
+      "date": "2026-11-29",
+      "duration": "01:05",
+      "resolution": "1920x1080 · 30fps",
+      "beadId": "hacksgiving-fok.20",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Master from D3",
+      "testsSummary": "Automated tests green",
+      "summary": "Enabled GitHub Pages + repo sidebar link, separated Master Cuts (03, 02, 01) and Session Dailies (D3, D2, D1) onto their own newest-first Khipu strings, moved selected-take telemetry into the screening tray, fixed hashchange/arrow-key/video-error/mobile-topbar/stills-grid issues, and verified zero console errors in headless Chrome.",
+      "highlights": [
+        "Cut in post-production from Session Daily D3 (hacksgiving-fok.20)",
+        "1920x1080 @ 30fps with ElevenLabs Seeps Boggin narration and 5-layer procedural swamp soundscape",
+        "3 session still(s) composited in-frame plus redacted terminal cast and WebVTT captions"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Splash",
+          "detail": "Seeps Boggin studio title card for Dual-String Khipu & Pages Layout Polish"
+        },
+        {
+          "at": "00:06",
+          "label": "Terminal Reel",
+          "detail": "Enabled GitHub Pages (build_type=workflow) and About sidebar link"
+        },
+        {
+          "at": "00:25",
+          "label": "Khipu & Stills",
+          "detail": "Partitioned Masters and Dailies onto separate newest-first strings"
+        },
+        {
+          "at": "00:47",
+          "label": "Archive Seal",
+          "detail": "Moved telemetry into screening tray, added video badges, fixed mobile and hashchange"
+        },
+        {
+          "at": "01:00",
+          "label": "Outro",
+          "detail": "Summary card linking daily-hacksgiving-fok-20 -> take06 on maphew/hacksgiving"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:06",
+          "text": "Pulling hacksgiving-fok.20 off the khipu cord. Tonight in the bog we are cutting the master for Dual-String Khipu & Pages Layout Polish."
+        },
+        {
+          "at": "00:25",
+          "text": "I found something worth growing. Masters on moss and gold, Dailies on cyan: each Khipu string reads newest-first. Pages Live, Dual Khipu, Layout Audit all locked in."
+        },
+        {
+          "at": "00:47",
+          "text": "Bead hacksgiving-fok.20 is verified green, 3 captures sealed into the archive, and every earlier take preserved. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": "https://github.com/maphew/hacksgiving/releases/download/demo-takes/seeps-boggin-hacksgiving-demo-take06.mp4",
+        "poster": "media/take06-contact-sheet.png",
+        "cast": "media/take06.cast",
+        "vtt": "media/take06.vtt",
+        "stills": [
+          {
+            "src": "media/take06-contact-sheet.png",
+            "caption": "Take 06 9-frame studio contact sheet"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-desktop-dual-khipu.png",
+            "caption": "Desktop 1440x900 dual-string Khipu rail and above-the-fold video player"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-desktop-daily-stills.png",
+            "caption": "Normalized 3-column stills grid and inline selected-take telemetry"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-mobile-dual-khipu.png",
+            "caption": "Mobile 390x844 static topbar and stacked horizontal Khipu strings"
+          }
+        ]
+      }
+    },
+    {
+      "id": "take05",
+      "shortId": "05",
+      "kind": "master",
+      "featured": false,
+      "sourceDailyId": "daily-hacksgiving-fok-19",
+      "title": "Take 05 - Minto Pyramid README Rewrite",
+      "tagline": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
+      "date": "2026-11-29",
+      "duration": "00:59",
+      "resolution": "1920x1080 · 30fps",
+      "beadId": "hacksgiving-fok.19",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Master from D2",
+      "testsSummary": "Automated tests green",
+      "summary": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
+      "highlights": [
+        "Cut in post-production from Session Daily D2 (hacksgiving-fok.19)",
+        "1920x1080 @ 30fps with ElevenLabs Seeps Boggin narration and 5-layer procedural swamp soundscape",
+        "2 session still(s) composited in-frame plus redacted terminal cast and WebVTT captions"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Splash",
+          "detail": "Seeps Boggin studio title card for Minto Pyramid README Rewrite"
+        },
+        {
+          "at": "00:06",
+          "label": "Terminal Reel",
+          "detail": "Reviewed README.md rewrite footprint (39 insertions, 46 deletions)"
+        },
+        {
+          "at": "00:25",
+          "label": "Khipu & Stills",
+          "detail": "Verified 9 local README refs and 0 broken links"
+        },
+        {
+          "at": "00:39",
+          "label": "Archive Seal",
+          "detail": "Verified demo, site manifest, and cue suites green"
+        },
+        {
+          "at": "00:54",
+          "label": "Outro",
+          "detail": "Summary card linking daily-hacksgiving-fok-19 -> take05 on maphew/hacksgiving"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:06",
+          "text": "Pulling hacksgiving-fok.19 off the khipu cord. Tonight in the bog we are cutting the master for Minto Pyramid README Rewrite."
+        },
+        {
+          "at": "00:25",
+          "text": "I found something worth growing. Answer first in plain English, save the bog lingo for the stage. Diff, Python Tests, Node Tests all locked in."
+        },
+        {
+          "at": "00:39",
+          "text": "Bead hacksgiving-fok.19 is verified green, 2 captures sealed into the archive, and every earlier take preserved. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": "https://github.com/maphew/hacksgiving/releases/download/demo-takes/seeps-boggin-hacksgiving-demo-take05.mp4",
+        "poster": "media/take05-contact-sheet.png",
+        "cast": "media/take05.cast",
+        "vtt": "media/take05.vtt",
+        "stills": [
+          {
+            "src": "media/take05-contact-sheet.png",
+            "caption": "Take 05 9-frame studio contact sheet"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-19-readme-minto-hero.png",
+            "caption": "Minto Pyramid README top fold with plain-English lead and guarantees"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-19-readme-minto-stack.png",
+            "caption": "Plain-English stack role table (Sprites, Connectors, Swamp, Beads) and deep links"
+          }
+        ]
+      }
+    },
+    {
+      "id": "take04",
+      "shortId": "04",
+      "kind": "master",
+      "featured": false,
+      "sourceDailyId": "daily-hacksgiving-56a",
+      "title": "Take 04 - Bioluminescent Terminal GitHub Page",
+      "tagline": "Built the Bioluminescent Terminal GitHub Pages showcase, Session Dailies capture pipeline, and verified desktop/mobile renders.",
+      "date": "2026-11-28",
+      "duration": "00:54",
+      "resolution": "1920x1080 · 30fps",
+      "beadId": "hacksgiving-56a",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Master from D1",
+      "testsSummary": "Automated tests green",
+      "summary": "Dogfooded the new Session Dailies convention while building hacksgiving-56a: persisted the dailies rule in AGENTS.md and Beads memory, built the zero-build Bioluminescent Terminal site under site/, verified zero console errors across desktop and mobile in headless Chromium, and wired GitHub Actions Pages + Release MP4 hosting.",
+      "highlights": [
+        "Cut in post-production from Session Daily D1 (hacksgiving-56a)",
+        "1920x1080 @ 30fps with ElevenLabs Seeps Boggin narration and 5-layer procedural swamp soundscape",
+        "3 session still(s) composited in-frame plus redacted terminal cast and WebVTT captions"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Splash",
+          "detail": "Seeps Boggin studio title card for Bioluminescent Terminal GitHub Page"
+        },
+        {
+          "at": "00:06",
+          "label": "Terminal Reel",
+          "detail": "Rendered 3 Swamp Club x Seeps themes and selected Bioluminescent Terminal"
+        },
+        {
+          "at": "00:23",
+          "label": "Khipu & Stills",
+          "detail": "Persisted Master Takes vs Session Dailies rule in AGENTS.md and bd remember"
+        },
+        {
+          "at": "00:37",
+          "label": "Archive Seal",
+          "detail": "Built site/ manifest, live avatar, cast player, and 27 passing unit tests"
+        },
+        {
+          "at": "00:49",
+          "label": "Outro",
+          "detail": "Summary card linking daily-hacksgiving-56a -> take04 on maphew/hacksgiving"
+        }
+      ],
+      "narration": [
+        {
+          "at": "00:06",
+          "text": "Pulling hacksgiving-56a off the khipu cord. Tonight in the bog we are cutting the master for Bioluminescent Terminal GitHub Page."
+        },
+        {
+          "at": "00:23",
+          "text": "I found something worth growing. Swamp Club black iron meets wet bog glass: every demo take knotted onto one Khipu cord."
+        },
+        {
+          "at": "00:37",
+          "text": "Bead hacksgiving-56a is verified green, 3 captures sealed into the archive, and every earlier take preserved. The bog remembers."
+        }
+      ],
+      "media": {
+        "mp4Url": "https://github.com/maphew/hacksgiving/releases/download/demo-takes/seeps-boggin-hacksgiving-demo-take04.mp4",
+        "poster": "media/take04-contact-sheet.png",
+        "cast": "media/take04.cast",
+        "vtt": "media/take04.vtt",
+        "stills": [
+          {
+            "src": "media/take04-contact-sheet.png",
+            "caption": "Take 04 9-frame studio contact sheet"
+          },
+          {
+            "src": "media/daily-hacksgiving-56a-site-desktop-hero.png",
+            "caption": "Desktop 1440x900 Bioluminescent Terminal hero and screening tray"
+          },
+          {
+            "src": "media/daily-hacksgiving-56a-site-desktop-cast.png",
+            "caption": "Built-in Asciinema .cast terminal replay view"
+          },
+          {
+            "src": "media/daily-hacksgiving-56a-site-mobile.png",
+            "caption": "Responsive 390x844 mobile view with horizontal Khipu cord"
+          }
+        ]
+      }
+    },
+    {
       "id": "take03",
       "shortId": "03",
       "kind": "master",
@@ -92,7 +355,7 @@
           },
           {
             "src": "media/swamp-club-leaderboard.png",
-            "caption": "Swamp Club Leaderboard capture (Genesis Tier 15)"
+            "caption": "Swamp Club Leaderboard default public view (swamp-club.com/leaderboard)"
           }
         ]
       }
@@ -313,7 +576,8 @@
             "caption": "Mobile 390x844 static topbar and stacked horizontal Khipu strings"
           }
         ]
-      }
+      },
+      "masterId": "take06"
     },
     {
       "id": "daily-hacksgiving-fok-19",
@@ -323,7 +587,7 @@
       "title": "Session Daily 02 - Minto Pyramid README Rewrite",
       "tagline": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
       "date": "2026-11-29",
-      "duration": "00:09",
+      "duration": "00:07",
       "resolution": "Session Daily · Cast + Stills",
       "beadId": "hacksgiving-fok.19",
       "swampRun": null,
@@ -334,13 +598,13 @@
       "summary": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
       "highlights": [
         "Redacted asciinema v2 terminal reel ready for post-production cut",
-        "0 captured still(s) and structured daily.json beat sheet"
+        "2 captured still(s) and structured daily.json beat sheet"
       ],
       "beats": [
         {
           "at": "00:00",
           "label": "Diff",
-          "detail": "Reviewed README.md rewrite footprint"
+          "detail": "Reviewed README.md rewrite footprint (39 insertions, 46 deletions)"
         },
         {
           "at": "00:02",
@@ -361,11 +625,21 @@
       ],
       "media": {
         "mp4Url": null,
-        "poster": null,
+        "poster": "media/daily-hacksgiving-fok-19-readme-minto-hero.png",
         "cast": "media/daily-hacksgiving-fok-19.cast",
         "vtt": null,
-        "stills": []
-      }
+        "stills": [
+          {
+            "src": "media/daily-hacksgiving-fok-19-readme-minto-hero.png",
+            "caption": "Minto Pyramid README top fold with plain-English lead and guarantees"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-19-readme-minto-stack.png",
+            "caption": "Plain-English stack role table (Sprites, Connectors, Swamp, Beads) and deep links"
+          }
+        ]
+      },
+      "masterId": "take05"
     },
     {
       "id": "daily-hacksgiving-56a",
@@ -439,7 +713,8 @@
             "caption": "Responsive 390x844 mobile view with horizontal Khipu cord"
           }
         ]
-      }
+      },
+      "masterId": "take04"
     }
   ]
 }

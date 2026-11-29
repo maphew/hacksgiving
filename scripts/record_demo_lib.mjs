@@ -479,12 +479,12 @@ export function buildProductionTimeline({
   const closeStart = settleAt + 1.05;
   const closeEnd = closeStart + closeClip.durationSec;
 
-  // Show live Swamp Club Leaderboard inset browser window right through Act 3 & Beat 3!
+  // Show live Swamp Club Leaderboard inset browser window (default public view) right through Act 3 & Beat 3!
   insetEvents.push({
     id: 'swamp-leaderboard',
     kind: 'browser',
     src: '/recordings/swamp-club-leaderboard.png',
-    title: `Swamp Club Leaderboard · @${lbUser} #${lbRank}`,
+    title: 'Swamp Club Leaderboard · swamp-club.com',
     url: leaderboardUrl,
     startSec: Number((lbStart + 0.5).toFixed(3)),
     endSec: Number((closeEnd + 0.4).toFixed(3)),

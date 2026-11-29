@@ -40,12 +40,20 @@ test('site/takes.json passes schema validation, assets exist, and strings are pa
     }
   }
   const { masters, dailies } = partitionTakes(manifest.takes);
-  assert.deepEqual(
-    masters.map(t => t.shortId),
-    ['03', '02', '01'],
-  );
+  const masterNums = masters.map(t => Number.parseInt(t.shortId, 10));
+  assert.ok(masterNums.length >= 3, 'expected at least 3 Master Cuts');
+  for (let i = 1; i < masterNums.length; i++) {
+    assert.ok(masterNums[i - 1] > masterNums[i], 'masters must be ordered newest-first');
+  }
+  assert.deepEqual(masters.slice(-3).map(t => t.shortId), ['03', '02', '01']);
   assert.ok(dailies.length >= 1);
   assert.equal(dailies[dailies.length - 1].shortId, 'D1');
+
+  const ids = new Set(manifest.takes.map(t => t.id));
+  for (const t of manifest.takes) {
+    if (t.masterId) assert.ok(ids.has(t.masterId), `broken masterId ${t.masterId} on ${t.id}`);
+    if (t.sourceDailyId) assert.ok(ids.has(t.sourceDailyId), `broken sourceDailyId ${t.sourceDailyId} on ${t.id}`);
+  }
 });
 
 test('upsertTakeEntry keeps masters and dailies on separate newest-first strings without duplicates', () => {

@@ -122,7 +122,7 @@ function closeLightbox() {
 function renderHeroStats() {
   if (!els.heroArchiveStat) return;
   const masterCount = state.masters.length;
-  const videoCount = state.takes.filter(t => Boolean(t.media?.mp4Url)).length;
+  const videoCount = state.masters.filter(t => Boolean(t.media?.mp4Url)).length;
   const dailyCount = state.dailies.length;
   const mLabel = `${masterCount} ${masterCount === 1 ? 'Master' : 'Masters'} (${videoCount} MP4)`;
   const dLabel = `${dailyCount} ${dailyCount === 1 ? 'Daily' : 'Dailies'}`;
@@ -170,6 +170,10 @@ function createTakeCard(take) {
   if (take.media?.vtt) assets.push('VTT');
   const stillCount = take.media?.stills?.length || 0;
   if (stillCount > 0) assets.push(`${stillCount} ${stillCount === 1 ? 'STILL' : 'STILLS'}`);
+  if (take.kind === 'daily' && take.masterId) {
+    const m = state.takes.find(t => t.id === take.masterId);
+    assets.push(`MASTER ${m?.shortId || take.masterId}`);
+  }
 
   const prefix = take.id === state.selectedId ? '● ' : '○ ';
   const badge = mediaBadgeInfo(take);
@@ -250,6 +254,31 @@ function renderTelemetry(take) {
 
 function renderAssetActions(take) {
   els.assetActions.innerHTML = '';
+
+  if (take.kind === 'daily' && take.masterId) {
+    const master = state.takes.find(t => t.id === take.masterId);
+    if (master) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'asset-link master-jump';
+      btn.textContent = `▶ ${formatTakeLabel(master)}`;
+      btn.title = `Jump to Master Cut: ${master.title}`;
+      btn.addEventListener('click', () => selectTake(master.id, { updateHash: true }));
+      els.assetActions.appendChild(btn);
+    }
+  } else if (take.kind === 'master' && take.sourceDailyId) {
+    const daily = state.takes.find(t => t.id === take.sourceDailyId);
+    if (daily) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'asset-link daily-jump';
+      btn.textContent = `SOURCE ${daily.shortId || 'DAILY'} ↗`;
+      btn.title = `Inspect source Session Daily: ${daily.title}`;
+      btn.addEventListener('click', () => selectTake(daily.id, { updateHash: true }));
+      els.assetActions.appendChild(btn);
+    }
+  }
+
   const links = [];
   if (take.media?.mp4Url) links.push({ label: 'MP4 ↓', href: take.media.mp4Url, external: true });
   if (take.media?.cast) links.push({ label: '.CAST ↓', href: take.media.cast, external: false });

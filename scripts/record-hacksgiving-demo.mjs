@@ -396,7 +396,7 @@ async function captureLiveBrowserInsets(targetUsername = 'maphew') {
       console.log(`[capture] Saved live Swamp Dashboard inset -> ${DASHBOARD_PNG}`);
     }
 
-    // 2. Live Swamp Club Leaderboard screenshot (scroll cleanly to highlight @maphew)
+    // 2. Live Swamp Club Leaderboard screenshot (default public view everyone sees)
     console.log(`[capture] Capturing live Swamp Club Leaderboard inset (${LEADERBOARD_URL})...`);
     const loadLb = new Promise(res => cdp.on('Page.loadEventFired', res));
     await cdp.send('Page.navigate', { url: LEADERBOARD_URL });
@@ -404,18 +404,10 @@ async function captureLiveBrowserInsets(targetUsername = 'maphew') {
     await sleep(2500);
     await cdp.send('Runtime.evaluate', {
       expression: `(() => {
-        // Dismiss cookie banner if present so the leaderboard inset is clean
+        // Dismiss cookie banner if present so the default leaderboard view is clean
         const declineBtn = [...document.querySelectorAll('button')].find(b => /decline/i.test(b.textContent || ''));
         if (declineBtn) declineBtn.click();
-        const target = ${JSON.stringify(targetUsername.toLowerCase())};
-        const nodes = [...document.querySelectorAll('a, tr, div, span')];
-        const hit = nodes.find(el => (el.textContent || '').trim().toLowerCase() === target || (el.getAttribute && (el.getAttribute('href') || '').toLowerCase().includes('/u/' + target)));
-        if (hit) {
-          const row = hit.closest('tr') || hit.closest('[role="row"]') || hit.parentElement || hit;
-          row.scrollIntoView({ block: 'center' });
-          row.style.outline = '2px solid #ecd99f';
-          row.style.background = 'rgba(236, 217, 159, 0.14)';
-        }
+        window.scrollTo(0, 0);
       })()`,
     });
     await sleep(450);

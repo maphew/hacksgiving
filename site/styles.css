@@ -594,6 +594,20 @@ section[id] {
   background: rgba(34, 211, 238, 0.08);
   color: var(--cyan);
   font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.asset-link.master-jump {
+  border-color: rgba(231, 213, 159, 0.52);
+  background: rgba(231, 213, 159, 0.14);
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.asset-link.master-jump:hover {
+  border-color: var(--neon);
+  color: var(--neon);
 }
 
 .asset-link:hover {
