@@ -98,58 +98,6 @@
       }
     },
     {
-      "id": "daily-hacksgiving-fok-19",
-      "shortId": "D5",
-      "kind": "daily",
-      "featured": false,
-      "title": "Session Daily - Minto Pyramid README Rewrite",
-      "tagline": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
-      "date": "2026-11-29",
-      "duration": "00:07",
-      "resolution": "Session Daily · Cast + Stills",
-      "beadId": "hacksgiving-fok.19",
-      "swampRun": null,
-      "sprite": "local workspace + GitHub Pages",
-      "connector": "n/a (static site + release deploy)",
-      "swampClubRank": "Post-prod daily",
-      "testsSummary": "Automated tests green",
-      "summary": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
-      "highlights": [
-        "Redacted asciinema v2 terminal reel ready for post-production cut",
-        "0 captured still(s) and structured daily.json beat sheet"
-      ],
-      "beats": [
-        {
-          "at": "00:00",
-          "label": "Diff",
-          "detail": "Reviewed README.md rewrite footprint"
-        },
-        {
-          "at": "00:02",
-          "label": "Python Tests",
-          "detail": "Verified 9 local README refs and 0 broken links"
-        },
-        {
-          "at": "00:04",
-          "label": "Node Tests",
-          "detail": "Verified demo, site manifest, and cue suites green"
-        }
-      ],
-      "narration": [
-        {
-          "at": "POST",
-          "text": "Answer first in plain English, save the bog lingo for the stage."
-        }
-      ],
-      "media": {
-        "mp4Url": null,
-        "poster": null,
-        "cast": "media/daily-hacksgiving-fok-19.cast",
-        "vtt": null,
-        "stills": []
-      }
-    },
-    {
       "id": "take02",
       "shortId": "02",
       "kind": "master",
@@ -295,6 +243,58 @@
             "caption": "Take 01 archival 9-frame contact sheet"
           }
         ]
+      }
+    },
+    {
+      "id": "daily-hacksgiving-fok-19",
+      "shortId": "D2",
+      "kind": "daily",
+      "featured": false,
+      "title": "Session Daily 02 - Minto Pyramid README Rewrite",
+      "tagline": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
+      "date": "2026-11-29",
+      "duration": "00:09",
+      "resolution": "Session Daily · Cast + Stills",
+      "beadId": "hacksgiving-fok.19",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Post-prod daily",
+      "testsSummary": "Automated tests green",
+      "summary": "Rewrote README.md for busy first-time readers using Minto Pyramid structure, moving stage and tool lingo out of the opening and mapping Fly.io Sprites, Sprites Connectors, Swamp, and Beads to plain-English roles.",
+      "highlights": [
+        "Redacted asciinema v2 terminal reel ready for post-production cut",
+        "0 captured still(s) and structured daily.json beat sheet"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Diff",
+          "detail": "Reviewed README.md rewrite footprint"
+        },
+        {
+          "at": "00:02",
+          "label": "Python Tests",
+          "detail": "Verified 9 local README refs and 0 broken links"
+        },
+        {
+          "at": "00:04",
+          "label": "Node Tests",
+          "detail": "Verified demo, site manifest, and cue suites green"
+        }
+      ],
+      "narration": [
+        {
+          "at": "POST",
+          "text": "Answer first in plain English, save the bog lingo for the stage."
+        }
+      ],
+      "media": {
+        "mp4Url": null,
+        "poster": null,
+        "cast": "media/daily-hacksgiving-fok-19.cast",
+        "vtt": null,
+        "stills": []
       }
     },
     {
