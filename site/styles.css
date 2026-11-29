@@ -359,9 +359,15 @@ section[id] {
 
 /* Compact unified hero banner */
 .hero-banner {
-  padding: 16px 22px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.78fr);
   gap: 20px;
   align-items: center;
 }
@@ -403,12 +409,18 @@ section[id] {
 .eyebrow {
   font-size: 10.5px;
   color: var(--cyan);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   margin-bottom: 4px;
 }
 
+.eyebrow a {
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .hero-copy h1 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-size: clamp(26px, 2.8vw, 34px);
   line-height: 1.08;
   font-weight: 760;
@@ -417,11 +429,62 @@ section[id] {
 
 .hero-copy h1 span { color: var(--amber); }
 
+.hero-lead {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
 .pitch {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--ink-soft);
-  max-width: 560px;
+  max-width: 660px;
+  line-height: 1.5;
+}
+
+.hero-why {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-why-label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--moss);
+}
+
+.hero-guarantees {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hero-guarantees li {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(3, 10, 8, 0.72);
+  border: 1px solid rgba(142, 168, 133, 0.18);
+  border-left: 3px solid var(--moss);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.hero-guarantees li strong {
+  color: var(--amber);
+}
+
+.hero-guarantees li code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--cyan);
 }
 
 .hero-stats {
@@ -1129,7 +1192,8 @@ section[id] {
 
 /* Responsive tablet & mobile */
 @media (max-width: 1120px) {
-  .hero-banner, .stage-grid { grid-template-columns: 1fr; }
+  .hero-top, .stage-grid { grid-template-columns: 1fr; }
+  .hero-guarantees { grid-template-columns: 1fr; }
   .take-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

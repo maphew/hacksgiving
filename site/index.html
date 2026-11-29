@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seeps Boggin - Fly.io Hacksgiving 2026 Demo Archive</title>
-  <meta name="description" content="Compost your abandoned side projects. Grow one useful thing by the morning. Fly.io Sprites, Sprites Connectors, Swamp workflows, and Beads khipu memory.">
-  <meta property="og:title" content="Seeps Boggin - Breakfast from the Bog (Fly.io Hacksgiving 2026)">
-  <meta property="og:description" content="Personal agent demo archive: Fly.io Sprites, scoped Sprites Connectors (200/403), Swamp evidence workflows, and idempotent Beads.">
+  <meta name="description" content="A safe, repeatable maintenance agent for neglected Git repositories. Inspects repos read-only, picks one concrete loose end, logs evidence, and records one tracked task.">
+  <meta property="og:title" content="Seeps Boggin - Safe, Repeatable Maintenance Agent (Fly.io Hacksgiving 2026)">
+  <meta property="og:description" content="A safe, repeatable maintenance agent for neglected Git repositories. Safe by construction, no backlog spam, and stops cleanly at permission boundaries.">
   <meta property="og:image" content="media/take03-contact-sheet.png">
   <link rel="icon" href="media/seeps-favicon.png">
   <link rel="stylesheet" href="styles.css">
@@ -52,37 +52,49 @@
 
     <main class="content">
       <section class="glass-card hero-banner" aria-label="Project overview">
-        <div class="hero-identity">
-          <div class="portrait-ring">
-            <div class="portrait-inner">
-              <canvas id="hero-avatar-canvas" width="240" height="240" aria-label="Seeps Boggin animated portrait"></canvas>
-              <img id="hero-avatar-img" src="media/seeps-boggin-portrait-02.jpg" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile" hidden>
+        <div class="hero-top">
+          <div class="hero-identity">
+            <div class="portrait-ring">
+              <div class="portrait-inner">
+                <canvas id="hero-avatar-canvas" width="240" height="240" aria-label="Seeps Boggin animated portrait"></canvas>
+                <img id="hero-avatar-img" src="media/seeps-boggin-portrait-02.jpg" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile" hidden>
+              </div>
+            </div>
+            <div class="hero-copy">
+              <div class="eyebrow mono">// BUILT FOR <a href="https://fly.io/hacksgiving/" target="_blank" rel="noopener noreferrer">FLY.IO HACKSGIVING 2026</a> · FLY.IO SPRITES + SWAMP + BEADS</div>
+              <h1>Seeps <span>Boggin</span></h1>
+              <p class="hero-lead"><strong>A safe, repeatable maintenance agent for neglected Git repositories.</strong></p>
+              <p class="pitch">Point Seeps Boggin at an abandoned or half-finished repo. It inspects the repo read-only, picks <strong>one</strong> concrete loose end (a broken doc link, stub, uncommitted change, stale branch, or open issue), logs the evidence, and records <strong>one</strong> tracked task so you know exactly where to pick up next.</p>
             </div>
           </div>
-          <div class="hero-copy">
-            <div class="eyebrow mono">// BREAKFAST_FROM_THE_BOG · FLY.IO SPRITES + SWAMP + BEADS</div>
-            <h1>Seeps <span>Boggin</span></h1>
-            <p class="pitch">Compost your abandoned side projects. Grow one useful thing by the morning - recorded as live Fly.io Sprite runs, scoped Connector proofs, Swamp workflows, and knotted Beads.</p>
+
+          <div class="hero-stats mono" aria-label="Project status summary">
+            <div class="stat-box">
+              <span class="k">Archive Strings</span>
+              <span class="v amber" id="hero-archive-stat">3 Masters (2 MP4) · 3 Dailies</span>
+            </div>
+            <div class="stat-box">
+              <span class="k">Connector Boundary</span>
+              <span class="v green">200 ALLOW / 403 DENY</span>
+            </div>
+            <div class="stat-box">
+              <span class="k">Swamp Club</span>
+              <span class="v pink">#30 · Genesis T15</span>
+            </div>
+            <div class="stat-box">
+              <span class="k">Automated Suite</span>
+              <span class="v cyan">28/28 Tests Green</span>
+            </div>
           </div>
         </div>
 
-        <div class="hero-stats mono" aria-label="Project status summary">
-          <div class="stat-box">
-            <span class="k">Archive Strings</span>
-            <span class="v amber" id="hero-archive-stat">3 Masters (2 Video) · 1 Daily</span>
-          </div>
-          <div class="stat-box">
-            <span class="k">Connector Boundary</span>
-            <span class="v green">200 ALLOW / 403 DENY</span>
-          </div>
-          <div class="stat-box">
-            <span class="k">Swamp Club</span>
-            <span class="v pink">#30 · Genesis T15</span>
-          </div>
-          <div class="stat-box">
-            <span class="k">Automated Suite</span>
-            <span class="v cyan">28/28 Tests Green</span>
-          </div>
+        <div class="hero-why" aria-label="Why it is worth a look">
+          <div class="hero-why-label mono">// WHY_IT_IS_WORTH_A_LOOK</div>
+          <ul class="hero-guarantees">
+            <li><strong>Safe by construction:</strong> Reads repos locally or through an allowlisted API gateway that rejects everything else with HTTP <code>403</code> and keeps credentials out of the sandbox. Never edits files, commits, pushes, or publishes.</li>
+            <li><strong>No backlog spam:</strong> Re-running logs a fresh audit run and reuses the exact same tracked task instead of creating duplicates.</li>
+            <li><strong>Stops cleanly at permission boundaries:</strong> Ask for something out of bounds (like preparing public material) and it asks with a short timeout; if nobody answers, it records the skipped request and still completes the safe work.</li>
+          </ul>
         </div>
       </section>
 
