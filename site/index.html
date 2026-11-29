@@ -18,14 +18,14 @@
       <span class="sc-mark" aria-label="Swamp Club"><span class="s">S</span><span class="c">C</span></span>
       <span class="divider">//</span>
       <span class="brand-name">SEEPS_BOGGIN</span>
-      <span class="divider">::</span>
+      <span class="divider event-divider">::</span>
       <span class="brand-event">HACKSGIVING_2026</span>
       <span class="status-pill"><span class="pulse-dot" aria-hidden="true"></span>SPRITE_HEALTHY · 200/403</span>
     </div>
     <nav class="nav-links" aria-label="Primary sections">
       <a href="#takes" class="active">[01_TAKES]</a>
-      <a href="#proof">[02_PROOF_LOG]</a>
-      <a href="#how-it-works">[03_ARCHITECTURE]</a>
+      <a href="#how-it-works">[02_ARCHITECTURE]</a>
+      <a href="#proof">[03_PROOF]</a>
       <a href="#try-local">[04_TRY_LOCAL]</a>
       <a href="https://github.com/maphew/hacksgiving" class="repo-cta" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
     </nav>
@@ -33,54 +33,55 @@
 
   <div class="shell">
     <aside class="khipu-rail mono" aria-label="Khipu takes timeline">
-      <div class="khipu-label">KHIPU · TAKES</div>
-      <div class="cord" id="khipu-cord" role="group" aria-label="Select a demo take bead"></div>
+      <div class="khipu-header">
+        <span class="khipu-title">KHIPU</span>
+        <span class="khipu-sub">NEWEST FIRST</span>
+      </div>
+      <div class="khipu-crossbar" aria-hidden="true"></div>
+      <div class="khipu-strings">
+        <div class="cord-col" data-string="master">
+          <div class="cord-tag">MASTERS</div>
+          <div class="cord" id="khipu-cord-masters" role="group" aria-label="Master Cut takes (newest first)"></div>
+        </div>
+        <div class="cord-col" id="khipu-col-dailies" data-string="daily">
+          <div class="cord-tag">DAILIES</div>
+          <div class="cord" id="khipu-cord-dailies" role="group" aria-label="Session Dailies (newest first)"></div>
+        </div>
+      </div>
     </aside>
 
     <main class="content">
-      <section class="hero" aria-label="Overview and verified telemetry">
-        <div class="glass-card hero-left">
+      <section class="glass-card hero-banner" aria-label="Project overview">
+        <div class="hero-identity">
           <div class="portrait-ring">
             <div class="portrait-inner">
               <canvas id="hero-avatar-canvas" width="240" height="240" aria-label="Seeps Boggin animated portrait"></canvas>
               <img id="hero-avatar-img" src="media/seeps-boggin-portrait-02.jpg" alt="Seeps Boggin, a leafy bog creature with a curling root and a knowing smile" hidden>
             </div>
           </div>
-          <div>
+          <div class="hero-copy">
             <div class="eyebrow mono">// BREAKFAST_FROM_THE_BOG · FLY.IO SPRITES + SWAMP + BEADS</div>
             <h1>Seeps <span>Boggin</span></h1>
             <p class="pitch">Compost your abandoned side projects. Grow one useful thing by the morning - recorded as live Fly.io Sprite runs, scoped Connector proofs, Swamp workflows, and knotted Beads.</p>
-            <div class="pill-row mono">
-              <span class="chip cyan">Sprites Connector 200/403</span>
-              <span class="chip">Swamp Workflow DAG</span>
-              <span class="chip amber">Idempotent Beads Khipu</span>
-              <span class="chip pink">Swamp Club #30 · T15</span>
-            </div>
           </div>
         </div>
 
-        <div class="glass-card hero-right mono" aria-live="polite">
-          <div class="card-head">
-            <span id="telemetry-heading">// SELECTED_TAKE_TELEMETRY</span>
-            <span style="color:var(--neon)">● REPLAY_SAFE</span>
+        <div class="hero-stats mono" aria-label="Project status summary">
+          <div class="stat-box">
+            <span class="k">Archive Strings</span>
+            <span class="v amber" id="hero-archive-stat">3 Masters (2 Video) · 1 Daily</span>
           </div>
-          <div class="metrics">
-            <div class="metric">
-              <div class="k">Sprite Target</div>
-              <div class="v cyan" id="metric-sprite">seeps-boggin-hacksgiving-sprout</div>
-            </div>
-            <div class="metric">
-              <div class="k">Connector Scope</div>
-              <div class="v green" id="metric-connector">seeps-github · 200 OK / 403 DENY</div>
-            </div>
-            <div class="metric">
-              <div class="k">Bead / Khipu</div>
-              <div class="v amber" id="metric-bead">hacksgiving-fok.18</div>
-            </div>
-            <div class="metric">
-              <div class="k">Swamp Club / Tests</div>
-              <div class="v pink" id="metric-club">#30 · Genesis T15</div>
-            </div>
+          <div class="stat-box">
+            <span class="k">Connector Boundary</span>
+            <span class="v green">200 ALLOW / 403 DENY</span>
+          </div>
+          <div class="stat-box">
+            <span class="k">Swamp Club</span>
+            <span class="v pink">#30 · Genesis T15</span>
+          </div>
+          <div class="stat-box">
+            <span class="k">Automated Suite</span>
+            <span class="v cyan">28/28 Tests Green</span>
           </div>
         </div>
       </section>
@@ -88,7 +89,7 @@
       <section class="stage-grid" id="takes" aria-label="Screening tray and demo takes archive">
         <div class="glass-card theater">
           <div class="card-head mono" style="margin-bottom:0">
-            <span id="tray-heading">// SCREENING_TRAY :: TAKE_03 · MASTER_CUT</span>
+            <span id="tray-heading">// SCREENING_TRAY :: TAKE 03 · MASTER_CUT</span>
             <span id="tray-meta" style="color:var(--amber)">1920x1080 · 01:14</span>
           </div>
 
@@ -104,6 +105,25 @@
 
           <div class="viewport" id="viewport" aria-live="polite"></div>
 
+          <div class="take-telemetry mono" aria-label="Selected take telemetry" aria-live="polite">
+            <div class="telemetry-cell">
+              <span class="k">Sprite Target</span>
+              <span class="v cyan" id="metric-sprite">seeps-boggin-hacksgiving-sprout</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="k">Connector Scope</span>
+              <span class="v green" id="metric-connector">seeps-github · 200 OK / 403 DENY</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="k">Bead / Khipu</span>
+              <span class="v amber" id="metric-bead">hacksgiving-fok.18</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="k">Swamp Club / Tests</span>
+              <span class="v pink" id="metric-club">#30 · Genesis T15</span>
+            </div>
+          </div>
+
           <div class="take-details">
             <h2 id="take-title">Loading takes...</h2>
             <p id="take-summary"></p>
@@ -117,39 +137,16 @@
             <span id="archive-count" style="color:var(--cyan)">0 ITEMS</span>
           </div>
 
-          <div class="filter-row" role="group" aria-label="Filter archive by cut type">
+          <div class="filter-row" role="group" aria-label="Filter archive by string">
             <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">ALL</button>
-            <button type="button" class="filter-btn" data-filter="master" aria-pressed="false">MASTER_CUTS</button>
-            <button type="button" class="filter-btn" data-filter="daily" aria-pressed="false">SESSION_DAILIES</button>
+            <button type="button" class="filter-btn" data-filter="master" aria-pressed="false">MASTERS</button>
+            <button type="button" class="filter-btn" data-filter="daily" aria-pressed="false">DAILIES</button>
           </div>
 
           <div class="takes-list" id="takes-list"></div>
 
           <div class="kbd-hint mono">Keys: <strong>j</strong>/<strong>k</strong> step takes · click any still to zoom · hash links share exact take</div>
         </aside>
-      </section>
-
-      <section class="glass-card section-card" id="proof" aria-label="Live evidence captures">
-        <div class="card-head mono">
-          <span>// VERIFIED_SYSTEM_INSETS :: REAL_CAPTURE_EVIDENCE</span>
-          <span style="color:var(--moss)">NO MOCK CREDENTIALS · ZERO SECRETS IN SPRITE</span>
-        </div>
-        <div class="proof-insets">
-          <figure class="inset-figure" data-zoom-src="media/swamp-dashboard.png" data-zoom-caption="Live Swamp Serve Dashboard captured during Take 03 (http://127.0.0.1:9091/dashboard)">
-            <img src="media/swamp-dashboard.png" alt="Swamp Serve Dashboard showing workflow runs and healthy status" loading="lazy">
-            <figcaption class="mono">
-              <span>SWAMP SERVE DASHBOARD</span>
-              <span style="color:var(--neon)">● HEALTHY</span>
-            </figcaption>
-          </figure>
-          <figure class="inset-figure" data-zoom-src="media/swamp-club-leaderboard.png" data-zoom-caption="Swamp Club Leaderboard captured during Take 03 (Genesis Tier 15)">
-            <img src="media/swamp-club-leaderboard.png" alt="Swamp Club Leaderboard highlighting Genesis Tier 15 rank" loading="lazy">
-            <figcaption class="mono">
-              <span>SWAMP CLUB LEADERBOARD</span>
-              <span style="color:var(--pink-soft)">GENESIS T15</span>
-            </figcaption>
-          </figure>
-        </div>
       </section>
 
       <section class="glass-card section-card" id="how-it-works" aria-label="Agent loop architecture">
@@ -178,6 +175,30 @@
             <h3>Beads Khipu</h3>
             <p>Next actions land in <code>bd</code> with deterministic keys. Replaying the same run records fresh Swamp evidence and reuses the same Bead - zero duplicates.</p>
           </div>
+        </div>
+      </section>
+
+      <section class="glass-card section-card" id="proof" aria-label="Live evidence captures">
+        <div class="card-head mono">
+          <span>// VERIFIED_SYSTEM_INSETS :: REAL_CAPTURE_EVIDENCE</span>
+          <span style="color:var(--moss)">NO MOCK CREDENTIALS · ZERO SECRETS IN SPRITE</span>
+        </div>
+        <p class="section-lead">Unedited system captures taken live during Take 03 (click either capture to inspect full resolution).</p>
+        <div class="proof-insets">
+          <figure class="inset-figure" data-zoom-src="media/swamp-dashboard.png" data-zoom-caption="Live Swamp Serve Dashboard captured during Take 03 (http://127.0.0.1:9091/dashboard)">
+            <img src="media/swamp-dashboard.png" alt="Swamp Serve Dashboard showing workflow runs and healthy status" loading="lazy">
+            <figcaption class="mono">
+              <span>STAGE 03 · SWAMP SERVE DASHBOARD</span>
+              <span style="color:var(--neon)">● HEALTHY</span>
+            </figcaption>
+          </figure>
+          <figure class="inset-figure" data-zoom-src="media/swamp-club-leaderboard.png" data-zoom-caption="Swamp Club Leaderboard captured during Take 03 (Genesis Tier 15)">
+            <img src="media/swamp-club-leaderboard.png" alt="Swamp Club Leaderboard highlighting Genesis Tier 15 rank" loading="lazy">
+            <figcaption class="mono">
+              <span>STAGE 03/04 · SWAMP CLUB LEADERBOARD</span>
+              <span style="color:var(--pink-soft)">GENESIS T15</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -217,7 +238,7 @@
           <div class="cmd-card">
             <div class="cmd-head">
               <h3>Capture lightweight Session Dailies</h3>
-              <button type="button" class="copy-btn" data-copy="node scripts/capture-daily.mjs --bead hacksgiving-56a --title &quot;Session cut&quot;">Copy</button>
+              <button type="button" class="copy-btn" data-copy="node scripts/capture-daily.mjs --bead <id> --title &quot;<session>&quot;">Copy</button>
             </div>
             <pre><code>node scripts/capture-daily.mjs --bead &lt;id&gt; --title "&lt;session&gt;"</code></pre>
             <p>Saves a redacted <code>.cast</code> reel, stills, and <code>daily.json</code> beat sheet under <code>recordings/dailies/</code> for post-production assembly.</p>

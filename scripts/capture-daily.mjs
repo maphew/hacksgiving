@@ -22,7 +22,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAsciinemaCast, redactSensitive } from './record_demo_lib.mjs';
-import { buildDailyBeatSheet, upsertTakeEntry } from './site_lib.mjs';
+import { buildDailyBeatSheet, nextDailyShortId, upsertTakeEntry } from './site_lib.mjs';
 
 const __dirname = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -198,7 +198,7 @@ function main() {
     const manifest = JSON.parse(readFileSync(TAKES_PATH, 'utf8'));
     const entry = {
       id: opts.slug,
-      shortId: opts.shortId || 'D4',
+      shortId: opts.shortId || nextDailyShortId(manifest, opts.slug),
       kind: 'daily',
       featured: false,
       title: opts.title,

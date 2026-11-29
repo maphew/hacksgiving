@@ -96,23 +96,59 @@ export function validateTakesManifest(manifest, { siteDir = null } = {}) {
 }
 
 /**
+ * Partitions takes into separate Master Cuts and Session Dailies strings,
+ * preserving newest-first order within each string.
+ */
+export function partitionTakes(takes = []) {
+  const masters = [];
+  const dailies = [];
+  for (const take of takes) {
+    if (take?.kind === 'daily') dailies.push(take);
+    else if (take) masters.push(take);
+  }
+  return { masters, dailies };
+}
+
+/**
+ * Computes the next sequential Session Daily shortId (D1, D2, D3...) from a manifest.
+ */
+export function nextDailyShortId(manifest, existingId = null) {
+  const takes = Array.isArray(manifest?.takes) ? manifest.takes : [];
+  if (existingId) {
+    const existing = takes.find(t => t?.id === existingId);
+    if (existing?.shortId) return existing.shortId;
+  }
+  let maxNum = 0;
+  for (const t of takes) {
+    if (t?.kind !== 'daily') continue;
+    const match = String(t.shortId || '').match(/^D(\d+)$/i);
+    if (match) maxNum = Math.max(maxNum, Number(match[1]));
+  }
+  return `D${maxNum + 1}`;
+}
+
+/**
  * Idempotently inserts or updates a Take/Daily in a manifest without creating duplicates.
- * New entries are inserted right after any featured master takes (or at index 0 if featured).
+ * Masters and Session Dailies stay on their own strings, each ordered newest-first
+ * (new entries prepend to the top of their string; existing entries update in place).
  */
 export function upsertTakeEntry(manifest, entry) {
   if (!entry?.id) throw new Error('Take entry requires an id.');
-  const nextTakes = Array.isArray(manifest.takes) ? [...manifest.takes] : [];
-  const existingIdx = nextTakes.findIndex(t => t.id === entry.id);
+  const { masters, dailies } = partitionTakes(Array.isArray(manifest.takes) ? manifest.takes : []);
+  const targetList = entry.kind === 'daily' ? dailies : masters;
+  const otherList = entry.kind === 'daily' ? masters : dailies;
+
+  const otherIdx = otherList.findIndex(t => t.id === entry.id);
+  if (otherIdx >= 0) otherList.splice(otherIdx, 1);
+
+  const existingIdx = targetList.findIndex(t => t.id === entry.id);
   if (existingIdx >= 0) {
-    nextTakes[existingIdx] = entry;
-  } else if (entry.featured) {
-    nextTakes.unshift(entry);
+    targetList[existingIdx] = entry;
   } else {
-    const firstNonFeatured = nextTakes.findIndex(t => !t.featured);
-    if (firstNonFeatured === -1) nextTakes.push(entry);
-    else nextTakes.splice(firstNonFeatured, 0, entry);
+    targetList.unshift(entry);
   }
-  return { ...manifest, takes: nextTakes };
+
+  return { ...manifest, takes: [...masters, ...dailies] };
 }
 
 /**

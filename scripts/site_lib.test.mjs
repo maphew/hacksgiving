@@ -5,6 +5,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   buildDailyBeatSheet,
+  nextDailyShortId,
+  partitionTakes,
   srtToVtt,
   upsertTakeEntry,
   validateTakesManifest,
@@ -25,29 +27,65 @@ test('srtToVtt converts SubRip timestamps to WebVTT format', () => {
   assert.match(vtt, /^WEBVTT\n\n1\n00:00:07\.270 --> 00:00:17\.394\nSeeps Boggin: The bog remembers\.\n$/);
 });
 
-test('site/takes.json passes schema validation and all local media files exist', () => {
+test('site/takes.json passes schema validation, assets exist, and strings are partitioned newest-first', () => {
   const manifest = JSON.parse(readFileSync(join(SITE_DIR, 'takes.json'), 'utf8'));
   const errors = validateTakesManifest(manifest, { siteDir: SITE_DIR });
   assert.deepEqual(errors, []);
+
+  // Masters appear together newest-first, followed by Dailies newest-first (no interleaving).
+  const firstDailyIdx = manifest.takes.findIndex(t => t.kind === 'daily');
+  if (firstDailyIdx !== -1) {
+    for (let i = firstDailyIdx; i < manifest.takes.length; i++) {
+      assert.equal(manifest.takes[i].kind, 'daily', `takes[${i}] should not interleave master after daily`);
+    }
+  }
+  const { masters, dailies } = partitionTakes(manifest.takes);
+  assert.deepEqual(
+    masters.map(t => t.shortId),
+    ['03', '02', '01'],
+  );
+  assert.ok(dailies.length >= 1);
+  assert.equal(dailies[dailies.length - 1].shortId, 'D1');
 });
 
-test('upsertTakeEntry updates existing entries in place without creating duplicates', () => {
+test('upsertTakeEntry keeps masters and dailies on separate newest-first strings without duplicates', () => {
   const base = {
     schemaVersion: 1,
     project: { name: 'Seeps', repoUrl: 'https://github.com/maphew/hacksgiving' },
     takes: [
-      { id: 'take03', kind: 'master', featured: true, title: 'Take 3', summary: 's', media: {} },
-      { id: 'take02', kind: 'master', featured: false, title: 'Take 2', summary: 's', media: {} },
+      { id: 'take03', shortId: '03', kind: 'master', featured: true, title: 'Take 3', summary: 's', media: {} },
+      { id: 'take02', shortId: '02', kind: 'master', featured: false, title: 'Take 2', summary: 's', media: {} },
     ],
   };
-  const daily = { id: 'daily-56a', kind: 'daily', featured: false, title: 'Daily 1', summary: 'd', media: {} };
-  const once = upsertTakeEntry(base, daily);
-  assert.equal(once.takes.length, 3);
-  assert.equal(once.takes[1].id, 'daily-56a');
+  const d1 = { id: 'daily-1', shortId: 'D1', kind: 'daily', featured: false, title: 'Daily 1', summary: 'd', media: {} };
+  const once = upsertTakeEntry(base, d1);
+  assert.deepEqual(once.takes.map(t => t.id), ['take03', 'take02', 'daily-1']);
 
-  const twice = upsertTakeEntry(once, { ...daily, title: 'Daily 1 Updated' });
-  assert.equal(twice.takes.length, 3);
-  assert.equal(twice.takes[1].title, 'Daily 1 Updated');
+  const d2 = { id: 'daily-2', shortId: 'D2', kind: 'daily', featured: false, title: 'Daily 2', summary: 'd2', media: {} };
+  const withTwoDailies = upsertTakeEntry(once, d2);
+  assert.deepEqual(withTwoDailies.takes.map(t => t.id), ['take03', 'take02', 'daily-2', 'daily-1']);
+
+  const take04 = { id: 'take04', shortId: '04', kind: 'master', featured: true, title: 'Take 4', summary: 's4', media: {} };
+  const withNewMaster = upsertTakeEntry(withTwoDailies, take04);
+  assert.deepEqual(withNewMaster.takes.map(t => t.id), ['take04', 'take03', 'take02', 'daily-2', 'daily-1']);
+
+  const updatedD1 = upsertTakeEntry(withNewMaster, { ...d1, title: 'Daily 1 Updated' });
+  assert.equal(updatedD1.takes.length, 5);
+  assert.equal(updatedD1.takes[4].title, 'Daily 1 Updated');
+});
+
+test('nextDailyShortId assigns sequential daily labels and preserves existing ones', () => {
+  const empty = { takes: [{ id: 'take03', shortId: '03', kind: 'master' }] };
+  assert.equal(nextDailyShortId(empty, 'daily-a'), 'D1');
+
+  const withOne = {
+    takes: [
+      { id: 'take03', shortId: '03', kind: 'master' },
+      { id: 'daily-a', shortId: 'D1', kind: 'daily' },
+    ],
+  };
+  assert.equal(nextDailyShortId(withOne, 'daily-a'), 'D1');
+  assert.equal(nextDailyShortId(withOne, 'daily-b'), 'D2');
 });
 
 test('buildDailyBeatSheet redacts sensitive tokens from post-production metadata', () => {

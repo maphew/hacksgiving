@@ -5,19 +5,26 @@ const ANSI_RE = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const state = {
   manifest: null,
   takes: [],
+  masters: [],
+  dailies: [],
   filter: 'all',
   selectedId: null,
   mode: 'video',
   castTimer: null,
   castCache: new Map(),
+  lastFocusedBeforeLightbox: null,
 };
 
 const els = {
-  cord: document.getElementById('khipu-cord'),
+  cordMasters: document.getElementById('khipu-cord-masters'),
+  cordDailies: document.getElementById('khipu-cord-dailies'),
+  colDailies: document.getElementById('khipu-col-dailies'),
+  heroArchiveStat: document.getElementById('hero-archive-stat'),
   takesList: document.getElementById('takes-list'),
   archiveCount: document.getElementById('archive-count'),
   filterBtns: [...document.querySelectorAll('.filter-btn')],
   modeBtns: [...document.querySelectorAll('.tab-btn')],
+  navLinks: [...document.querySelectorAll('.nav-links a[href^="#"]')],
   trayHeading: document.getElementById('tray-heading'),
   trayMeta: document.getElementById('tray-meta'),
   assetActions: document.getElementById('asset-actions'),
@@ -25,7 +32,6 @@ const els = {
   takeTitle: document.getElementById('take-title'),
   takeSummary: document.getElementById('take-summary'),
   takeHighlights: document.getElementById('take-highlights'),
-  telemetryHeading: document.getElementById('telemetry-heading'),
   metricSprite: document.getElementById('metric-sprite'),
   metricConnector: document.getElementById('metric-connector'),
   metricBead: document.getElementById('metric-bead'),
@@ -43,9 +49,28 @@ function stopCastPlayback() {
   }
 }
 
+function partitionTakes(takes) {
+  const masters = [];
+  const dailies = [];
+  for (const t of takes) {
+    if (t?.kind === 'daily') dailies.push(t);
+    else if (t) masters.push(t);
+  }
+  return { masters, dailies };
+}
+
+function formatTakeLabel(take) {
+  if (!take) return '';
+  if (take.kind === 'daily') {
+    return take.shortId ? `DAILY ${take.shortId}` : take.id.toUpperCase();
+  }
+  return take.shortId ? `TAKE ${take.shortId}` : take.id.toUpperCase();
+}
+
 function getFilteredTakes() {
-  if (state.filter === 'all') return state.takes;
-  return state.takes.filter(t => t.kind === state.filter);
+  if (state.filter === 'master') return state.masters;
+  if (state.filter === 'daily') return state.dailies;
+  return [...state.masters, ...state.dailies];
 }
 
 function getSelectedTake() {
@@ -69,8 +94,15 @@ function modeAvailable(take, mode) {
   return false;
 }
 
+function mediaBadgeInfo(take) {
+  if (take.media?.mp4Url) return { cls: 'video', label: '▶ VIDEO' };
+  if (take.media?.cast) return { cls: 'cast', label: '>_ CAST' };
+  return { cls: 'stills', label: '▦ STILLS' };
+}
+
 function openLightbox(src, caption = '') {
   if (!src) return;
+  state.lastFocusedBeforeLightbox = document.activeElement;
   els.lightboxImg.src = src;
   els.lightboxImg.alt = caption || 'Zoomed demo capture';
   els.lightboxCaption.textContent = caption;
@@ -81,22 +113,104 @@ function openLightbox(src, caption = '') {
 function closeLightbox() {
   els.lightbox.hidden = true;
   els.lightboxImg.src = '';
+  if (state.lastFocusedBeforeLightbox && typeof state.lastFocusedBeforeLightbox.focus === 'function') {
+    state.lastFocusedBeforeLightbox.focus();
+  }
+  state.lastFocusedBeforeLightbox = null;
 }
 
-function renderKhipuRail() {
-  els.cord.innerHTML = '';
-  for (const take of state.takes) {
+function renderHeroStats() {
+  if (!els.heroArchiveStat) return;
+  const masterCount = state.masters.length;
+  const videoCount = state.takes.filter(t => Boolean(t.media?.mp4Url)).length;
+  const dailyCount = state.dailies.length;
+  const mLabel = `${masterCount} ${masterCount === 1 ? 'Master' : 'Masters'} (${videoCount} MP4)`;
+  const dLabel = `${dailyCount} ${dailyCount === 1 ? 'Daily' : 'Dailies'}`;
+  els.heroArchiveStat.textContent = `${mLabel} · ${dLabel}`;
+}
+
+function renderCordString(container, list) {
+  if (!container) return;
+  container.innerHTML = '';
+  for (const take of list) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'bead-btn';
     btn.dataset.id = take.id;
     btn.dataset.kind = take.kind;
+    if (take.media?.mp4Url) btn.dataset.hasVideo = 'true';
     btn.setAttribute('aria-pressed', String(take.id === state.selectedId));
-    btn.title = `${take.title} (${take.kind.toUpperCase()})`;
+    const mediaTag = take.media?.mp4Url ? 'MP4 Video' : take.media?.cast ? 'Terminal Cast' : 'Archival Stills';
+    btn.title = `${formatTakeLabel(take)}: ${take.title} (${mediaTag})`;
     btn.textContent = take.shortId || take.id.slice(0, 2).toUpperCase();
     btn.addEventListener('click', () => selectTake(take.id, { updateHash: true }));
-    els.cord.appendChild(btn);
+    container.appendChild(btn);
   }
+}
+
+function renderKhipuRail() {
+  renderCordString(els.cordMasters, state.masters);
+  if (els.colDailies) {
+    els.colDailies.hidden = state.dailies.length === 0;
+  }
+  renderCordString(els.cordDailies, state.dailies);
+}
+
+function createTakeCard(take) {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.className = 'take-item';
+  item.dataset.id = take.id;
+  item.dataset.kind = take.kind;
+  item.setAttribute('aria-current', String(take.id === state.selectedId));
+
+  const assets = [];
+  if (take.media?.mp4Url) assets.push('MP4');
+  if (take.media?.cast) assets.push('CAST');
+  if (take.media?.vtt) assets.push('VTT');
+  const stillCount = take.media?.stills?.length || 0;
+  if (stillCount > 0) assets.push(`${stillCount} ${stillCount === 1 ? 'STILL' : 'STILLS'}`);
+
+  const prefix = take.id === state.selectedId ? '● ' : '○ ';
+  const badge = mediaBadgeInfo(take);
+
+  item.innerHTML = `
+    <div class="take-top mono">
+      <span class="take-id"></span>
+      <span class="media-pill ${badge.cls}">${badge.label}</span>
+    </div>
+    <div class="take-desc"></div>
+    <div class="take-meta mono">
+      <span>${take.date || ''}</span>
+      <span>${assets.join(' · ')}</span>
+      <span>${take.duration || 'RAW'}</span>
+    </div>
+  `;
+  item.querySelector('.take-id').textContent = `${prefix}${formatTakeLabel(take)}`;
+  item.querySelector('.take-desc').textContent = take.tagline || take.title;
+  item.addEventListener('click', () => selectTake(take.id, { updateHash: true }));
+  return item;
+}
+
+function renderArchiveGroup(title, kind, list) {
+  const group = document.createElement('div');
+  group.className = `string-group string-${kind}`;
+
+  const head = document.createElement('div');
+  head.className = 'string-head mono';
+  const countLabel = `${list.length} · NEWEST FIRST`;
+  head.innerHTML = `<span class="string-title"></span><span class="string-count"></span>`;
+  head.querySelector('.string-title').textContent = title;
+  head.querySelector('.string-count').textContent = countLabel;
+  group.appendChild(head);
+
+  const stack = document.createElement('div');
+  stack.className = 'string-items';
+  for (const take of list) {
+    stack.appendChild(createTakeCard(take));
+  }
+  group.appendChild(stack);
+  return group;
 }
 
 function renderArchiveList() {
@@ -112,44 +226,22 @@ function renderArchiveList() {
     return;
   }
 
-  for (const take of visible) {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'take-item';
-    item.dataset.id = take.id;
-    item.setAttribute('aria-current', String(take.id === state.selectedId));
-
-    const assets = [];
-    if (take.media?.mp4Url) assets.push('MP4');
-    if (take.media?.cast) assets.push('CAST');
-    if (take.media?.vtt) assets.push('VTT');
-    if (take.media?.stills?.length) assets.push(`${take.media.stills.length} STILLS`);
-
-    const prefix = take.id === state.selectedId ? '● ' : '○ ';
-    const kindLabel = take.kind === 'master' ? 'MASTER' : 'DAILY';
-
-    item.innerHTML = `
-      <div class="take-top mono">
-        <span class="take-id"></span>
-        <span class="take-kind ${take.kind === 'daily' ? 'daily' : ''}">${kindLabel}</span>
-      </div>
-      <div class="take-desc"></div>
-      <div class="take-meta mono">
-        <span>${take.date || ''}</span>
-        <span>${assets.join(' · ')}</span>
-        <span>${take.duration || 'RAW'}</span>
-      </div>
-    `;
-    item.querySelector('.take-id').textContent = `${prefix}${take.shortId ? `TAKE ${take.shortId}` : take.id.toUpperCase()} · ${take.kind === 'master' ? 'STUDIO CUT' : 'SESSION DAILY'}`;
-    item.querySelector('.take-desc').textContent = take.tagline || take.title;
-    item.addEventListener('click', () => selectTake(take.id, { updateHash: true }));
-    els.takesList.appendChild(item);
+  if (state.filter === 'all') {
+    if (state.masters.length) {
+      els.takesList.appendChild(renderArchiveGroup('// MASTER_CUTS', 'master', state.masters));
+    }
+    if (state.dailies.length) {
+      els.takesList.appendChild(renderArchiveGroup('// SESSION_DAILIES', 'daily', state.dailies));
+    }
+  } else if (state.filter === 'master') {
+    els.takesList.appendChild(renderArchiveGroup('// MASTER_CUTS', 'master', state.masters));
+  } else {
+    els.takesList.appendChild(renderArchiveGroup('// SESSION_DAILIES', 'daily', state.dailies));
   }
 }
 
 function renderTelemetry(take) {
   if (!take) return;
-  els.telemetryHeading.textContent = `// TELEMETRY :: ${take.id.toUpperCase()}`;
   els.metricSprite.textContent = take.sprite || 'local workspace';
   els.metricConnector.textContent = take.connector || 'n/a (local session)';
   els.metricBead.textContent = take.beadId || 'unlinked';
@@ -332,9 +424,11 @@ function renderVideoPlayer(take) {
   note.hidden = true;
   note.innerHTML = `Video stream unreachable right now. You can switch to <strong>TERMINAL_CAST</strong> or <strong>STILLS_SHEET</strong> above, or download directly from <a href="${take.media.mp4Url}" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.`;
 
-  video.addEventListener('error', () => {
+  const showFallback = () => {
     note.hidden = false;
-  });
+  };
+  video.addEventListener('error', showFallback);
+  source.addEventListener('error', showFallback);
 
   els.viewport.appendChild(video);
   els.viewport.appendChild(note);
@@ -349,7 +443,7 @@ function renderStills(take) {
       : [];
 
   const grid = document.createElement('div');
-  grid.className = 'stills-grid';
+  grid.className = stills.length === 1 ? 'stills-grid single' : 'stills-grid';
 
   for (const still of stills) {
     const fig = document.createElement('figure');
@@ -429,7 +523,7 @@ function renderViewport(take) {
   }
 
   const kindTag = take.kind === 'master' ? 'MASTER_CUT' : 'SESSION_DAILY';
-  els.trayHeading.textContent = `// SCREENING_TRAY :: ${take.id.toUpperCase()} · ${kindTag}`;
+  els.trayHeading.textContent = `// SCREENING_TRAY :: ${formatTakeLabel(take)} · ${kindTag}`;
   els.trayMeta.textContent = [take.resolution, take.duration, take.swampRun ? `RUN ${take.swampRun.slice(0, 8)}` : null]
     .filter(Boolean)
     .join(' · ');
@@ -465,6 +559,49 @@ function selectTake(id, { updateHash = false } = {}) {
   renderViewport(found);
 }
 
+function readTakeFromHash() {
+  const hashMatch = window.location.hash.match(/take=([^&]+)/);
+  return hashMatch ? decodeURIComponent(hashMatch[1]) : null;
+}
+
+function bindScrollSpy() {
+  const sections = els.navLinks
+    .map(link => {
+      const id = link.getAttribute('href')?.slice(1);
+      const section = id ? document.getElementById(id) : null;
+      return section ? { link, section } : null;
+    })
+    .filter(Boolean);
+
+  if (!sections.length) return;
+
+  const setActive = targetLink => {
+    for (const { link } of sections) {
+      link.classList.toggle('active', link === targetLink);
+    }
+  };
+
+  for (const { link } of sections) {
+    link.addEventListener('click', () => setActive(link));
+  }
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      entries => {
+        const visible = entries
+          .filter(e => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length) {
+          const match = sections.find(s => s.section === visible[0].target);
+          if (match) setActive(match.link);
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: [0.1, 0.4] },
+    );
+    for (const { section } of sections) observer.observe(section);
+  }
+}
+
 function bindEvents() {
   for (const btn of els.filterBtns) {
     btn.addEventListener('click', () => {
@@ -495,22 +632,37 @@ function bindEvents() {
     if (ev.target === els.lightbox) closeLightbox();
   });
 
+  window.addEventListener('hashchange', () => {
+    const requestedId = readTakeFromHash();
+    if (requestedId && requestedId !== state.selectedId) {
+      selectTake(requestedId, { updateHash: false });
+    }
+  });
+
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && !els.lightbox.hidden) {
       closeLightbox();
       return;
     }
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+
+    const inTakeControls = Boolean(
+      ev.target instanceof Element && ev.target.closest('.takes-rack, .khipu-rail'),
+    );
+    const isNext = ev.key === 'j' || (ev.key === 'ArrowDown' && inTakeControls);
+    const isPrev = ev.key === 'k' || (ev.key === 'ArrowUp' && inTakeControls);
+    if (!isNext && !isPrev) return;
+
     const list = getFilteredTakes();
     if (!list.length) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') ev.preventDefault();
     const idx = list.findIndex(t => t.id === state.selectedId);
-    if (ev.key === 'j' || ev.key === 'ArrowDown') {
-      const next = list[(idx + 1 + list.length) % list.length];
-      selectTake(next.id, { updateHash: true });
-    } else if (ev.key === 'k' || ev.key === 'ArrowUp') {
-      const prev = list[(idx - 1 + list.length) % list.length];
-      selectTake(prev.id, { updateHash: true });
-    }
+    const baseIdx = idx >= 0 ? idx : 0;
+    const next = isNext
+      ? list[(baseIdx + 1) % list.length]
+      : list[(baseIdx - 1 + list.length) % list.length];
+    selectTake(next.id, { updateHash: true });
   });
 
   for (const btn of document.querySelectorAll('.copy-btn')) {
@@ -526,6 +678,8 @@ function bindEvents() {
       }
     });
   }
+
+  bindScrollSpy();
 }
 
 async function init() {
@@ -538,12 +692,18 @@ async function init() {
   const res = await fetch('./takes.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Failed to load takes.json (HTTP ${res.status})`);
   state.manifest = await res.json();
-  state.takes = Array.isArray(state.manifest.takes) ? state.manifest.takes : [];
+  const rawTakes = Array.isArray(state.manifest.takes) ? state.manifest.takes : [];
+  const { masters, dailies } = partitionTakes(rawTakes);
+  state.masters = masters;
+  state.dailies = dailies;
+  state.takes = [...masters, ...dailies];
 
-  const hashMatch = window.location.hash.match(/take=([^&]+)/);
-  const requestedId = hashMatch ? decodeURIComponent(hashMatch[1]) : null;
+  renderHeroStats();
+
+  const requestedId = readTakeFromHash();
   const initial = state.takes.find(t => t.id === requestedId)
-    || state.takes.find(t => t.featured)
+    || state.masters.find(t => t.featured)
+    || state.masters[0]
     || state.takes[0];
 
   if (initial) {

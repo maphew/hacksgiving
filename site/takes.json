@@ -246,6 +246,76 @@
       }
     },
     {
+      "id": "daily-hacksgiving-fok-20",
+      "shortId": "D3",
+      "kind": "daily",
+      "featured": false,
+      "title": "Dual-String Khipu & Pages Layout Polish",
+      "tagline": "Split Masters and Session Dailies onto separate newest-first Khipu strings, clarified video badges, and fixed layout coherency across desktop and mobile.",
+      "date": "2026-11-29",
+      "duration": "00:04",
+      "resolution": "Session Daily · Cast + Stills",
+      "beadId": "hacksgiving-fok.20",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Post-prod daily",
+      "testsSummary": "Automated tests green",
+      "summary": "Enabled GitHub Pages + repo sidebar link, separated Master Cuts (03, 02, 01) and Session Dailies (D3, D2, D1) onto their own newest-first Khipu strings, moved selected-take telemetry into the screening tray, fixed hashchange/arrow-key/video-error/mobile-topbar/stills-grid issues, and verified zero console errors in headless Chrome.",
+      "highlights": [
+        "Redacted asciinema v2 terminal reel ready for post-production cut",
+        "3 captured still(s) and structured daily.json beat sheet"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Pages Live",
+          "detail": "Enabled GitHub Pages (build_type=workflow) and About sidebar link"
+        },
+        {
+          "at": "00:04",
+          "label": "Dual Khipu",
+          "detail": "Partitioned Masters and Dailies onto separate newest-first strings"
+        },
+        {
+          "at": "00:08",
+          "label": "Layout Audit",
+          "detail": "Moved telemetry into screening tray, added video badges, fixed mobile and hashchange"
+        },
+        {
+          "at": "00:12",
+          "label": "Verified",
+          "detail": "13 Node + 6 Python tests green, 0 Chrome console errors"
+        }
+      ],
+      "narration": [
+        {
+          "at": "POST",
+          "text": "Masters on moss and gold, Dailies on cyan: each Khipu string reads newest-first."
+        }
+      ],
+      "media": {
+        "mp4Url": null,
+        "poster": "media/daily-hacksgiving-fok-20-site-desktop-dual-khipu.png",
+        "cast": "media/daily-hacksgiving-fok-20.cast",
+        "vtt": null,
+        "stills": [
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-desktop-dual-khipu.png",
+            "caption": "Desktop 1440x900 dual-string Khipu rail and above-the-fold video player"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-desktop-daily-stills.png",
+            "caption": "Normalized 3-column stills grid and inline selected-take telemetry"
+          },
+          {
+            "src": "media/daily-hacksgiving-fok-20-site-mobile-dual-khipu.png",
+            "caption": "Mobile 390x844 static topbar and stacked horizontal Khipu strings"
+          }
+        ]
+      }
+    },
+    {
       "id": "daily-hacksgiving-fok-19",
       "shortId": "D2",
       "kind": "daily",
