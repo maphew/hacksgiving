@@ -114,9 +114,11 @@ silent, the managed blocks apply.
     `BEADS INTEGRATION`) belong to their tools — edit outside them, never inside.
     Re-normalize with `scripts/setup.sh` if a tool adds a second block.
 11. **GitHub CLI account: `seeps-boggin`.** Run all `gh` actions in this repo
-    under the `seeps-boggin` account unless otherwise specified. Verify with
-    `gh auth status` and switch via `gh auth switch --user seeps-boggin` before
-    running `gh` commands.
+    under the `seeps-boggin` account unless otherwise specified. Do **not** run
+    `gh auth switch --user seeps-boggin` (that flips the global active account
+    and breaks other repos). Instead, scope `GH_TOKEN` per command or shell
+    session: `GH_TOKEN=$(gh auth token --user seeps-boggin) gh ...` in bash, or
+    `$env:GH_TOKEN = gh auth token --user seeps-boggin` in PowerShell.
 12. **Screencast dailies for every work session.** All substantive work on
     Hacksgiving must leave post-production screencast material. Full studio
     renders (`scripts/record-hacksgiving-demo.mjs`, with narration and swamp
