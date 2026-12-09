@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -289,6 +290,69 @@ test('stage server serves /stage + /assets safely, broadcasts SSE events & speec
     assert.equal(tts2.status, 200);
     assert.equal(tts2.headers['x-bog-cache'], 'hit');
     assert.equal(ttsCalls, 1);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('demo server rejects directory URLs, malformed percent-encoding, and unexpected errors without crashing', async () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), 'bog-err-root-'));
+  const demoDir = join(tempRoot, 'demo', 'bog');
+  const audioDir = join(demoDir, 'audio');
+  const assetsDir = join(tempRoot, 'assets');
+  mkdirSync(audioDir, { recursive: true });
+  mkdirSync(join(assetsDir, 'nested'), { recursive: true });
+  writeFileSync(join(demoDir, 'index.html'), '<h1>Bog</h1>');
+  writeFileSync(join(demoDir, 'stage.html'), '<h1>Stage</h1>');
+
+  const app = createApp({
+    demoDir,
+    repoRoot: tempRoot,
+    env: { apiKey: '', voiceId: '', modelId: 'eleven_multilingual_v2' },
+  });
+
+  try {
+    // Directory paths return 404 instead of throwing EISDIR.
+    for (const path of ['/audio', '/audio/', '/assets/', '/assets/nested', '/assets/nested/', '/stage.html/extra']) {
+      const res = await invoke(app, 'GET', path);
+      assert.equal(res.status, 404, `expected 404 for ${path}, got ${res.status}`);
+    }
+
+    // Malformed percent-encoding and null bytes return 400 instead of throwing URIError / ERR_INVALID_ARG_VALUE.
+    for (const path of ['/%ZZ', '/%E0%A4%A', '/assets/%', '/%00']) {
+      const res = await invoke(app, 'GET', path);
+      assert.equal(res.status, 400, `expected 400 for ${path}, got ${res.status}`);
+    }
+
+    // HEAD returns 200 with no body.
+    const headRes = await invoke(app, 'HEAD', '/stage');
+    assert.equal(headRes.status, 200);
+    assert.equal(headRes.text(), '');
+
+    // Unexpected internal errors return 500 rather than escaping as unhandled rejections.
+    const brokenApp = createApp({
+      demoDir: join(tempRoot, 'demo', 'bog'),
+      repoRoot: tempRoot,
+      env: null, // triggers TypeError inside /api/config
+    });
+    const errRes = await invoke(brokenApp, 'GET', '/api/config');
+    assert.equal(errRes.status, 500);
+
+    // End-to-end live HTTP server survives directory and malformed requests and keeps serving.
+    const server = createServer(app);
+    await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+    const { port } = server.address();
+    try {
+      const base = `http://127.0.0.1:${port}`;
+      assert.equal((await fetch(`${base}/audio`)).status, 404);
+      assert.equal((await fetch(`${base}/assets/`)).status, 404);
+      assert.equal((await fetch(`${base}/%E0%A4%A`)).status, 400);
+      const ok = await fetch(`${base}/stage`);
+      assert.equal(ok.status, 200);
+      assert.match(await ok.text(), /Stage/);
+    } finally {
+      await new Promise(resolveClose => server.close(resolveClose));
+    }
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

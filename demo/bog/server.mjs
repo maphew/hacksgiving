@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -360,7 +360,7 @@ export function createApp({
     }
   }
 
-  function serveFileFromRoot(rootDir, rawPathname, res) {
+  function serveFileFromRoot(rootDir, rawPathname, res, method = 'GET') {
     const rel = normalize(rawPathname).replace(/^([/\\])+/, '');
     const fullPath = resolve(rootDir, rel);
     const rootWithSep = resolve(rootDir) + (process.platform === 'win32' ? '\\' : '/');
@@ -368,7 +368,17 @@ export function createApp({
       res.writeHead(403);
       return res.end('Forbidden');
     }
-    if (!existsSync(fullPath)) {
+    let stats;
+    try {
+      stats = statSync(fullPath);
+    } catch (err) {
+      if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) {
+        res.writeHead(404);
+        return res.end('Not found');
+      }
+      throw err;
+    }
+    if (!stats.isFile()) {
       res.writeHead(404);
       return res.end('Not found');
     }
@@ -378,19 +388,29 @@ export function createApp({
       headers['Cache-Control'] = 'no-store';
     }
     res.writeHead(200, headers);
-    return res.end(readFileSync(fullPath));
+    return method === 'HEAD' ? res.end() : res.end(readFileSync(fullPath));
   }
 
-  function handleStatic(reqUrl, res) {
-    const decoded = decodeURIComponent(reqUrl.pathname);
+  function handleStatic(reqUrl, res, method = 'GET') {
+    let decoded;
+    try {
+      decoded = decodeURIComponent(reqUrl.pathname);
+    } catch {
+      res.writeHead(400);
+      return res.end('Bad request');
+    }
+    if (decoded.includes('\0')) {
+      res.writeHead(400);
+      return res.end('Bad request');
+    }
     if (decoded === '/stage' || decoded === '/stage/') {
-      return serveFileFromRoot(demoDir, '/stage.html', res);
+      return serveFileFromRoot(demoDir, '/stage.html', res, method);
     }
     if (decoded.startsWith('/assets/')) {
-      return serveFileFromRoot(assetsDir, decoded.slice('/assets/'.length), res);
+      return serveFileFromRoot(assetsDir, decoded.slice('/assets/'.length), res, method);
     }
     const pathname = decoded === '/' ? '/index.html' : decoded;
-    return serveFileFromRoot(demoDir, pathname, res);
+    return serveFileFromRoot(demoDir, pathname, res, method);
   }
 
   function handleStageStream(req, res) {
@@ -597,65 +617,81 @@ export function createApp({
   }
 
   return async function handler(req, res) {
-    const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
-    if (req.method === 'GET' && reqUrl.pathname === '/api/config') {
-      const premadeVoices = PREMADE_VOICES.map(({ slug, name, note, group, previewUrl }) => ({
-        slug,
-        name,
-        note,
-        group,
-        previewUrl: previewUrl || '',
-      }));
-      if (env.voiceId) {
-        premadeVoices.unshift({
-          slug: 'env-voice',
-          name: 'Selected (.env voice)',
-          note: 'Configured via ELEVENLABS_VOICE_ID',
-          group: 'premade',
-          previewUrl: '',
+    try {
+      let reqUrl;
+      try {
+        reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      } catch {
+        res.writeHead(400);
+        return res.end('Bad request');
+      }
+      if (req.method === 'GET' && reqUrl.pathname === '/api/config') {
+        const premadeVoices = PREMADE_VOICES.map(({ slug, name, note, group, previewUrl }) => ({
+          slug,
+          name,
+          note,
+          group,
+          previewUrl: previewUrl || '',
+        }));
+        if (env.voiceId) {
+          premadeVoices.unshift({
+            slug: 'env-voice',
+            name: 'Selected (.env voice)',
+            note: 'Configured via ELEVENLABS_VOICE_ID',
+            group: 'premade',
+            previewUrl: '',
+          });
+        }
+        return sendJson(res, 200, {
+          hasApiKey: Boolean(env.apiKey),
+          communityEnabled: Boolean(env.apiKey),
+          modelId: env.modelId,
+          maxLineChars: MAX_LINE_CHARS,
+          lines: BOG_LINES,
+          premadeVoices,
+          localVoices: LOCAL_VOICES,
+          communityQueries: COMMUNITY_QUERIES,
+          cached: listCachedMap(),
         });
       }
-      return sendJson(res, 200, {
-        hasApiKey: Boolean(env.apiKey),
-        communityEnabled: Boolean(env.apiKey),
-        modelId: env.modelId,
-        maxLineChars: MAX_LINE_CHARS,
-        lines: BOG_LINES,
-        premadeVoices,
-        localVoices: LOCAL_VOICES,
-        communityQueries: COMMUNITY_QUERIES,
-        cached: listCachedMap(),
-      });
+      if (req.method === 'GET' && reqUrl.pathname === '/api/stage/stream') {
+        return handleStageStream(req, res);
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/api/stage/event') {
+        return await handleStageEvent(req, res);
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/api/stage/speak') {
+        return await handleStageSpeak(req, res);
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/api/stage/tts') {
+        return await handleStageTts(req, res);
+      }
+      if (req.method === 'GET' && reqUrl.pathname === '/api/local/status') {
+        return await handleLocalStatus(res);
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/api/local/run') {
+        return await handleLocalRun(req, res);
+      }
+      if (req.method === 'GET' && reqUrl.pathname === '/api/community') {
+        return await handleCommunity(reqUrl, res);
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/api/audition') {
+        return await handleAudition(req, res);
+      }
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        return handleStatic(reqUrl, res, req.method);
+      }
+      res.writeHead(405);
+      res.end('Method not allowed');
+    } catch (err) {
+      if (!res.headersSent) {
+        const status = err instanceof URIError ? 400 : 500;
+        res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(status === 400 ? 'Bad request' : 'Internal server error');
+      } else if (!res.writableEnded) {
+        res.end();
+      }
     }
-    if (req.method === 'GET' && reqUrl.pathname === '/api/stage/stream') {
-      return handleStageStream(req, res);
-    }
-    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/event') {
-      return handleStageEvent(req, res);
-    }
-    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/speak') {
-      return handleStageSpeak(req, res);
-    }
-    if (req.method === 'POST' && reqUrl.pathname === '/api/stage/tts') {
-      return handleStageTts(req, res);
-    }
-    if (req.method === 'GET' && reqUrl.pathname === '/api/local/status') {
-      return handleLocalStatus(res);
-    }
-    if (req.method === 'POST' && reqUrl.pathname === '/api/local/run') {
-      return handleLocalRun(req, res);
-    }
-    if (req.method === 'GET' && reqUrl.pathname === '/api/community') {
-      return handleCommunity(reqUrl, res);
-    }
-    if (req.method === 'POST' && reqUrl.pathname === '/api/audition') {
-      return handleAudition(req, res);
-    }
-    if (req.method === 'GET' || req.method === 'HEAD') {
-      return handleStatic(reqUrl, res);
-    }
-    res.writeHead(405);
-    res.end('Method not allowed');
   };
 }
 

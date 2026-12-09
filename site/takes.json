@@ -509,6 +509,53 @@
       }
     },
     {
+      "id": "daily-hacksgiving-d91",
+      "shortId": "D4",
+      "kind": "daily",
+      "featured": false,
+      "title": "Harden Demo Server Against Directory & Malformed URL Crashes (GH #1)",
+      "tagline": "Replaced existsSync with statSync().isFile(), guarded decodeURIComponent/null bytes, and wrapped the async handler in try/catch.",
+      "date": "2026-12-09",
+      "duration": "00:05",
+      "resolution": "Session Daily · Cast + Stills",
+      "beadId": "hacksgiving-d91",
+      "swampRun": null,
+      "sprite": "local workspace + GitHub Pages",
+      "connector": "n/a (static site + release deploy)",
+      "swampClubRank": "Post-prod daily",
+      "testsSummary": "Automated tests green",
+      "summary": "Fixed maphew/hacksgiving#1: demo/bog/server.mjs now checks statSync().isFile() so directory requests like GET /audio and GET /assets/ return 404 instead of throwing EISDIR, catches malformed percent-encoding and null bytes with 400, and catches unexpected async handler errors with 500 instead of crashing Node.",
+      "highlights": [
+        "Redacted asciinema v2 terminal reel ready for post-production cut",
+        "0 captured still(s) and structured daily.json beat sheet"
+      ],
+      "beats": [
+        {
+          "at": "00:00",
+          "label": "Diff",
+          "detail": "Updated demo/bog/server.mjs and demo/bog/stage.test.mjs for GH #1"
+        },
+        {
+          "at": "00:02",
+          "label": "Tests",
+          "detail": "Verified directory 404s, malformed percent-encoding 400s, 500 error boundary, and live HTTP server survival"
+        }
+      ],
+      "narration": [
+        {
+          "at": "POST",
+          "text": "Directory paths and broken percent-encoding used to sink the bog server; now they return clean 404 and 400 responses."
+        }
+      ],
+      "media": {
+        "mp4Url": null,
+        "poster": null,
+        "cast": "media/daily-hacksgiving-d91.cast",
+        "vtt": null,
+        "stills": []
+      }
+    },
+    {
       "id": "daily-hacksgiving-fok-20",
       "shortId": "D3",
       "kind": "daily",
